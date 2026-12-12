@@ -1,20 +1,19 @@
-import { ArrowDownRight, ArrowUpRight, ChevronRight, Hash, HandCoins, Wallet, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronRight, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useUser } from '@/auth'
 import MonthsPicker from '@/components/MonthsPicker'
 import MonthlyColumns from '@/components/MonthlyColumns'
-import { Eyebrow, Loading, Page } from '@/components/Page'
+import { Loading, Page, Panel, StatCard } from '@/components/Page'
 import { useOpenExpense } from '@/components/ExpenseDialog'
 import UserAvatar from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAllEntries } from '@/data/entries'
 import { useGroups } from '@/data/groups'
-import { categoryOf, TINTS } from '@/lib/categories'
+import { categoryOf } from '@/lib/categories'
 import { inMonths, monthName, monthRange, periodLabel, relativeDay, shiftMonth } from '@/lib/dates'
 import { formatMoney, today } from '@/lib/money'
 import { myShareOf } from '@/lib/stats'
@@ -111,15 +110,11 @@ export default function Stats() {
 
   return (
     <Page>
-      <div className="flex flex-col gap-4 pt-2 md:flex-row md:items-end md:justify-between md:pt-0">
-        <div className="flex flex-col gap-1">
-          <Eyebrow>Suivi personnel</Eyebrow>
-          <h1 className="text-[32px] font-bold tracking-tight md:text-[34px]">Mes dépenses</h1>
-          <p className="text-muted-foreground">Combien tu dépenses chaque mois, et où.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-4 pt-6 md:flex-row md:items-center md:justify-between md:pt-0">
+        <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Statistiques</h1>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <Tabs value={metric} onValueChange={(v) => setMetric(v as Metric)}>
-            <TabsList className="h-10 rounded-full">
+            <TabsList className="h-10 w-full rounded-full md:w-auto">
               {(['share', 'paid'] as Metric[]).map((m) => (
                 <TabsTrigger key={m} value={m} className="rounded-full px-4">
                   {METRIC_LABEL[m]}
@@ -127,52 +122,48 @@ export default function Stats() {
               ))}
             </TabsList>
           </Tabs>
-          <MonthsPicker value={months} onChange={setMonths} months={monthRange(earliest, current)} />
+          <MonthsPicker value={months} onChange={setMonths} months={monthRange(earliest, current)} className="self-start" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
-        <Tile label={`Ma part ${label}`} value={formatMoney(share)} icon={Wallet} tint={TINTS.teal}>
+        <Tile label={`Ma part ${label}`} value={<span className="text-primary">{formatMoney(share)}</span>}>
           {trend(share, prevShare)}
         </Tile>
-        <Tile label="J'ai payé" value={formatMoney(paid)} icon={HandCoins} tint={TINTS.blue}>
+        <Tile label="J'ai payé" value={formatMoney(paid)}>
           {trend(paid, prevPaid)}
         </Tile>
-        <Tile
-          label={paid >= share ? 'Avancé pour les autres' : 'Avancé par les autres'}
-          value={formatMoney(Math.abs(paid - share))}
-          icon={paid >= share ? ArrowUpRight : ArrowDownRight}
-          tint={TINTS.orange}
-        >
-          <span className="text-muted-foreground">J'ai payé moins ma part</span>
+        <Tile label={paid >= share ? 'Avancé pour les autres' : 'Avancé par les autres'} value={formatMoney(Math.abs(paid - share))}>
+          {paid >= share ? 'À récupérer' : 'À rembourser'}
         </Tile>
-        <Tile label="Dépenses" value={String(count)} icon={Hash} tint={TINTS.violet}>
-          <span className="text-muted-foreground">Où j'ai une part</span>
+        <Tile label="Dépenses" value={String(count)}>
+          Où j'ai une part
         </Tile>
       </div>
 
-      <Card className="gap-4 border-0 p-5 shadow-soft md:p-6">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">{METRIC_LABEL[metric]} sur 12 mois</h2>
-            <p className="text-sm text-muted-foreground">Clique sur un mois pour le détailler.</p>
-          </div>
-          <span className="text-right text-sm text-muted-foreground">
-            Moyenne
-            <strong className="block text-base text-foreground">
-              {formatMoney(series.reduce((s, d) => s + d.value, 0) / series.length)} / mois
-            </strong>
+      <Panel
+        title={
+          <>
+            {METRIC_LABEL[metric]} sur <span className="md:hidden">6</span>
+            <span className="hidden md:inline">12</span> mois
+          </>
+        }
+        action={
+          <span className="text-xs text-muted-foreground">
+            Moyenne : {formatMoney(series.reduce((s, d) => s + d.value, 0) / series.length)} / mois
           </span>
+        }
+      >
+        <div className="md:hidden">
+          <MonthlyColumns data={series.slice(-6)} selected={months} onSelect={(m) => setMonths([m])} />
         </div>
-        <MonthlyColumns data={series} selected={months} onSelect={(m) => setMonths([m])} />
-      </Card>
+        <div className="hidden md:block">
+          <MonthlyColumns data={series} selected={months} onSelect={(m) => setMonths([m])} />
+        </div>
+      </Panel>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="gap-4 border-0 p-5 shadow-soft md:p-6">
-          <div>
-            <h2 className="text-xl font-semibold">Par groupe</h2>
-            <p className="text-sm text-muted-foreground first-letter:uppercase">{period} · clique pour filtrer le détail</p>
-          </div>
+        <Panel title="Par groupe" hint={`${period} · clique pour filtrer le détail`}>
           {perGroup.length === 0 && <Empty />}
           {perGroup.map(({ group, value, groupTotal }) => (
             <BarRow
@@ -187,13 +178,9 @@ export default function Stats() {
               hint={`Total du groupe : ${formatMoney(groupTotal, group.currency)}`}
             />
           ))}
-        </Card>
+        </Panel>
 
-        <Card className="gap-4 border-0 p-5 shadow-soft md:p-6">
-          <div>
-            <h2 className="text-xl font-semibold">Par catégorie</h2>
-            <p className="text-sm text-muted-foreground first-letter:uppercase">{period} · clique pour filtrer le détail</p>
-          </div>
+        <Panel title="Par catégorie" hint={`${period} · clique pour filtrer le détail`}>
           {perCategory.length === 0 && <Empty />}
           {perCategory.map(({ id, value }) => {
             const cat = categoryOf(id)
@@ -202,7 +189,7 @@ export default function Stats() {
                 key={id}
                 label={
                   <span className="flex items-center gap-2.5">
-                    <span className={cn('grid size-8 place-items-center rounded-full', cat.tint)}>
+                    <span className={cn('grid size-7 place-items-center rounded-lg', cat.tint)}>
                       <cat.icon className="size-4" />
                     </span>
                     {cat.label}
@@ -217,17 +204,13 @@ export default function Stats() {
               />
             )
           })}
-        </Card>
+        </Panel>
       </div>
 
-      <Card className="gap-4 border-0 p-5 shadow-soft md:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">Détail des dépenses</h2>
-            <p className="text-sm text-muted-foreground first-letter:uppercase">
-              {period} · {detail.length} dépense{detail.length > 1 ? 's' : ''}
-            </p>
-          </div>
+      <Panel
+        title="Détail des dépenses"
+        hint={`${period} · ${detail.length} dépense${detail.length > 1 ? 's' : ''}`}
+        action={
           <div className="flex flex-wrap items-center gap-2">
             {focus && (
               <Badge variant="secondary" className="h-8 gap-1.5 rounded-full px-3 text-sm">
@@ -248,14 +231,15 @@ export default function Stats() {
               </TabsList>
             </Tabs>
           </div>
-        </div>
+        }
+      >
 
         {detail.length === 0 ? (
           <Empty />
         ) : (
           <>
             {/* Phone: compact rows. */}
-            <ul className="flex flex-col md:hidden">
+            <ul className="-mx-5 flex flex-col divide-y divide-border/70 border-y border-border/70 md:hidden">
               {detail.map(({ e, g }) => {
                 const cat = categoryOf(e.category)
                 return (
@@ -263,9 +247,9 @@ export default function Stats() {
                     <button
                       type="button"
                       onClick={() => openExpense({ groupId: g.id, expense: e })}
-                      className="flex w-full items-center gap-3 border-b py-3 text-left"
+                      className="flex w-full items-center gap-3 px-5 py-3.5 text-left"
                     >
-                      <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', cat.tint)}>
+                      <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', cat.tint)}>
                         <cat.icon className="size-4.5" />
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
@@ -282,7 +266,7 @@ export default function Stats() {
                   </li>
                 )
               })}
-              <li className="flex justify-between pt-3 text-sm font-semibold">
+              <li className="flex justify-between px-5 py-3.5 text-sm font-semibold">
                 <span>Total</span>
                 <span>
                   Ma part {formatMoney(detailShare)} · payé {formatMoney(detailPaid)}
@@ -291,14 +275,19 @@ export default function Stats() {
             </ul>
 
             {/* Desktop: full table. */}
-            <div className="hidden overflow-hidden rounded-xl border md:block">
+            <div className="-mx-6 hidden border-t border-border/70 md:block">
               <Table>
-                <TableHeader className="bg-muted/60">
+                <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     {['Date', 'Dépense', 'Groupe', 'Payé par', 'Total', 'Ma part', "J'ai payé"].map((h, i) => (
                       <TableHead
                         key={h}
-                        className={cn('h-11 text-xs font-bold tracking-wider uppercase', i === 0 && 'pl-5', i >= 4 && 'text-right', i === 6 && 'pr-5')}
+                        className={cn(
+                          'h-12 text-[11px] font-bold tracking-wider text-muted-foreground uppercase',
+                          i === 0 && 'pl-6',
+                          i >= 4 && 'text-right',
+                          i === 6 && 'pr-6',
+                        )}
                       >
                         {h}
                       </TableHead>
@@ -310,11 +299,15 @@ export default function Stats() {
                     const cat = categoryOf(e.category)
                     const mine = myShareOf(e, me)
                     return (
-                      <TableRow key={e.id} className="cursor-pointer" onClick={() => openExpense({ groupId: g.id, expense: e })}>
-                        <TableCell className="pl-5 whitespace-nowrap text-muted-foreground">{relativeDay(e.date)}</TableCell>
+                      <TableRow
+                        key={e.id}
+                        className="cursor-pointer border-border/70"
+                        onClick={() => openExpense({ groupId: g.id, expense: e })}
+                      >
+                        <TableCell className="py-4 pl-6 whitespace-nowrap text-muted-foreground">{relativeDay(e.date)}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-3">
-                            <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', cat.tint)}>
+                            <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', cat.tint)}>
                               <cat.icon className="size-4" />
                             </span>
                             <span className="flex flex-col">
@@ -324,7 +317,7 @@ export default function Stats() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="secondary" className="rounded-full bg-muted text-foreground">
+                          <Badge variant="secondary" className="rounded-full bg-muted font-normal text-foreground">
                             {g.name}
                           </Badge>
                         </TableCell>
@@ -339,20 +332,20 @@ export default function Stats() {
                           <strong>{formatMoney(mine, g.currency)}</strong>
                           <span className="block text-xs text-muted-foreground">{Math.round((mine / e.amount) * 100)} %</span>
                         </TableCell>
-                        <TableCell className="pr-5 text-right">
+                        <TableCell className="pr-6 text-right">
                           {e.paidBy === me ? <strong>{formatMoney(e.amount, g.currency)}</strong> : <span className="text-muted-foreground">—</span>}
                         </TableCell>
                       </TableRow>
                     )
                   })}
                 </TableBody>
-                <TableFooter className="bg-muted/60">
+                <TableFooter className="border-border/70 bg-transparent">
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={5} className="pl-5 font-semibold">
+                    <TableCell colSpan={5} className="py-4 pl-6 font-semibold">
                       Total
                     </TableCell>
-                    <TableCell className="text-right font-bold">{formatMoney(detailShare)}</TableCell>
-                    <TableCell className="pr-5 text-right font-bold">{formatMoney(detailPaid)}</TableCell>
+                    <TableCell className="text-right font-bold text-primary">{formatMoney(detailShare)}</TableCell>
+                    <TableCell className="pr-6 text-right font-bold">{formatMoney(detailPaid)}</TableCell>
                   </TableRow>
                 </TableFooter>
               </Table>
@@ -365,7 +358,7 @@ export default function Stats() {
             Ouvrir dans l'historique <ChevronRight />
           </Link>
         </Button>
-      </Card>
+      </Panel>
     </Page>
   )
 }
@@ -382,30 +375,15 @@ function Delta({ now, before, month }: { now: number; before: number; month: str
   )
 }
 
-function Tile({
-  label,
-  value,
-  icon: Icon,
-  tint,
-  children,
-}: {
-  label: string
-  value: string
-  icon: typeof Wallet
-  tint: string
-  children: ReactNode
-}) {
+/** A figure: label, value, and a line under it. On phones two sit side by side, so the value is smaller there. */
+function Tile({ label, value, children }: { label: string; value: ReactNode; children: ReactNode }) {
   return (
-    <Card className="gap-2 border-0 p-4 shadow-soft md:p-5">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{label}</span>
-        <span className={cn('hidden size-9 shrink-0 place-items-center rounded-full md:grid', tint)}>
-          <Icon className="size-4.5" />
-        </span>
-      </div>
-      <strong className="text-2xl tracking-tight md:text-3xl">{value}</strong>
-      <span className="text-xs md:text-sm">{children}</span>
-    </Card>
+    <StatCard
+      label={label}
+      value={<span className="text-2xl md:text-3xl">{value}</span>}
+      hint={<span className="text-xs">{children}</span>}
+      className="p-4 md:p-5"
+    />
   )
 }
 

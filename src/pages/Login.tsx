@@ -56,30 +56,30 @@ export default function Login() {
   }
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-6xl items-center gap-8 px-5 py-10 md:grid-cols-[1.1fr_1fr] md:px-10">
+    <main className="mx-auto grid min-h-dvh w-full max-w-[1080px] items-center gap-8 px-5 py-10 md:grid-cols-[1.2fr_1fr] md:px-10">
       {/* Desktop marketing panel. */}
-      <section className="relative hidden flex-col justify-center gap-7 overflow-hidden rounded-3xl bg-muted/70 p-10 md:flex xl:p-12">
-        <span className="absolute -top-24 -right-24 size-96 rounded-full bg-secondary/80" />
+      <section className="relative hidden flex-col justify-center gap-7 overflow-hidden rounded-[28px] border border-border/70 bg-card/60 p-10 md:flex">
+        <span className="absolute -top-24 -right-24 size-80 rounded-full bg-secondary/70" />
         <div className="relative flex items-center gap-3">
           <BrandMark />
-          <span className="text-2xl font-bold tracking-tight text-primary">SplitBills</span>
+          <span className="text-xl font-bold tracking-tight text-primary">SplitBills</span>
         </div>
         <div className="relative flex flex-col gap-4">
           <span className="text-xs font-bold tracking-wider text-primary uppercase">Partage au prorata des revenus</span>
-          <h1 className="text-4xl leading-tight font-bold tracking-tight">Partagez vos dépenses en toute sérénité.</h1>
-          <p className="text-lg text-muted-foreground">
+          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight">Partagez vos dépenses en toute sérénité.</h1>
+          <p className="text-muted-foreground">
             En couple, entre colocs ou en voyage : chacun paie sa juste part, même quand vos revenus sont différents.
           </p>
         </div>
-        <Card className="relative gap-3 border-0 p-5 shadow-soft">
+        <div className="relative flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-5">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-full bg-brand text-white">
+              <span className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground">
                 <Users className="size-5" />
               </span>
               <span className="flex flex-col">
                 <span className="font-semibold">Exemple : l'appart</span>
-                <span className="text-sm text-muted-foreground">Répartition 70 % / 30 %</span>
+                <span className="text-xs text-muted-foreground">Répartition 70 % / 30 %</span>
               </span>
             </span>
             <Badge className="rounded-full bg-emerald-100 text-emerald-800">Aperçu</Badge>
@@ -88,7 +88,7 @@ export default function Login() {
             { icon: ShoppingCart, title: 'Épicerie', amount: '100,00 $', part: 'Part de Léa : 30,00 $' },
             { icon: House, title: 'Loyer', amount: '1 400,00 $', part: 'Part de Léa : 420,00 $' },
           ].map((r) => (
-            <div key={r.title} className="flex items-center gap-3 rounded-xl bg-muted/70 p-3">
+            <div key={r.title} className="flex items-center gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
               <span className="grid size-9 place-items-center rounded-full bg-secondary text-secondary-foreground">
                 <r.icon className="size-4" />
               </span>
@@ -99,17 +99,17 @@ export default function Login() {
               </span>
             </div>
           ))}
-        </Card>
+        </div>
         <div className="relative grid grid-cols-2 gap-4">
           {[
             { icon: Percent, title: 'Au prorata', text: '70 / 30 ou ce que vous voulez' },
             { icon: Camera, title: 'Scan de tickets', text: 'Le total est lu sur la photo' },
           ].map((f) => (
-            <div key={f.title} className="flex flex-col gap-1 rounded-xl bg-card/80 p-4">
-              <span className="flex items-center gap-2 text-lg font-bold text-primary">
-                <f.icon className="size-5" /> {f.title}
+            <div key={f.title} className="flex flex-col gap-1 rounded-2xl border border-border/70 bg-card p-4">
+              <span className="flex items-center gap-2 font-bold text-primary">
+                <f.icon className="size-4" /> {f.title}
               </span>
-              <span className="text-sm text-muted-foreground">{f.text}</span>
+              <span className="text-xs text-muted-foreground">{f.text}</span>
             </div>
           ))}
         </div>
@@ -117,14 +117,14 @@ export default function Login() {
 
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center gap-1.5 text-center md:hidden">
-          <BrandMark className="mb-3 size-17 rounded-2xl [&_svg]:size-8" />
-          <span className="text-[34px] font-bold tracking-tight text-primary">SplitBills</span>
+          <BrandMark className="mb-3 size-16 rounded-2xl bg-brand shadow-lg shadow-teal-900/20 [&_svg]:size-8" />
+          <span className="text-[32px] font-extrabold tracking-tight text-primary">SplitBills</span>
           <p className="text-muted-foreground">Partagez vos dépenses au prorata de vos revenus.</p>
         </div>
 
-        <Card className="gap-6 border-0 p-6 shadow-soft md:p-10">
+        <Card className="gap-6 rounded-3xl border-border/70 p-6 shadow-xl shadow-slate-900/5 md:p-10">
           <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-semibold">{mode === 'login' ? 'Bon retour!' : 'Bienvenue'}</h2>
+            <h2 className="text-[28px] font-extrabold tracking-tight">{mode === 'login' ? 'Bon retour!' : 'Bienvenue'}</h2>
             <p className="text-muted-foreground">
               {mode === 'login' ? 'Connecte-toi à ton espace SplitBills.' : 'Crée ton compte en quelques secondes.'}
             </p>
@@ -133,7 +133,7 @@ export default function Login() {
           <Button
             type="button"
             variant="secondary"
-            className="h-13 rounded-full bg-muted text-base text-foreground"
+            className="h-12 rounded-full bg-muted text-foreground"
             disabled={busy}
             onClick={() => run(signInWithGoogle)}
           >
@@ -183,12 +183,12 @@ export default function Login() {
               />
             </Field>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button variant="brand" className="mt-1 h-14 rounded-full text-base" disabled={busy}>
+            <Button variant="brand" className="mt-1 h-12 rounded-full text-base" disabled={busy}>
               {mode === 'login' ? 'Se connecter' : 'Créer mon compte'} <ArrowRight />
             </Button>
           </form>
 
-          <p className="text-center text-muted-foreground">
+          <p className="text-center text-sm text-muted-foreground">
             {mode === 'login' ? 'Pas encore de compte?' : 'Déjà un compte?'}{' '}
             <Button variant="link" className="h-auto p-0 font-semibold" onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}>
               {mode === 'login' ? "S'inscrire gratuitement" : 'Se connecter'}

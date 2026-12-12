@@ -1,15 +1,13 @@
 import { sendPasswordResetEmail, signOut, updateProfile } from 'firebase/auth'
 import { doc, updateDoc } from 'firebase/firestore'
-import { BadgeCheck, Bell, ChevronRight, KeyRound, LogOut, Moon, Pencil, Users } from 'lucide-react'
+import { BadgeCheck, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { displayName, useUser } from '@/auth'
-import { Eyebrow, Money, Page } from '@/components/Page'
+import { Money, Page, Panel } from '@/components/Page'
 import UserAvatar from '@/components/UserAvatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useAllEntries } from '@/data/entries'
@@ -21,7 +19,6 @@ import { formatMoney, today } from '@/lib/money'
 import { groupSummary, myShareOf } from '@/lib/stats'
 import { setTheme, useIsDark } from '@/lib/theme'
 
-const rowIcon = 'grid size-10 shrink-0 place-items-center rounded-full bg-muted'
 const PUSH_HINTS: Record<PushStatus, string> = {
   loading: '…',
   on: "Quand quelqu'un ajoute une dépense dans tes groupes.",
@@ -85,146 +82,133 @@ export default function Profile() {
 
   return (
     <Page>
-      <div className="hidden flex-col gap-1 md:flex">
-        <Eyebrow>Espace personnel</Eyebrow>
-        <h1 className="text-[34px] font-bold tracking-tight">Mon profil & paramètres</h1>
-      </div>
+      <h1 className="pt-6 text-2xl font-extrabold tracking-tight md:pt-0 md:text-3xl">Profil & paramètres</h1>
 
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className="flex flex-col gap-5">
-          <Card className="items-center gap-3 border-0 bg-gradient-to-b from-secondary/60 to-card p-6 text-center shadow-none md:shadow-soft">
-            <UserAvatar id={user.uid} name={shownName} className="mb-1 size-24 text-3xl shadow-xl shadow-teal-700/25" />
-            {editing ? (
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  saveName()
-                }}
-              >
-                <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-10" />
-                <Button>OK</Button>
-              </form>
-            ) : (
-              <h2 className="text-2xl font-semibold">{shownName}</h2>
-            )}
-            <span className="text-muted-foreground">{user.email}</span>
-            {(user.emailVerified || viaGoogle) && (
-              <Badge className="rounded-full bg-emerald-100 text-emerald-800">
-                <BadgeCheck /> Compte vérifié
-              </Badge>
-            )}
-            <dl className="mt-2 grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-3 rounded-xl bg-muted/70 p-4 text-left text-sm">
-              <dt className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Membre depuis</dt>
-              <dd className="text-right font-semibold capitalize">{since}</dd>
-              <dt className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Groupes</dt>
+          <Panel className="items-center text-center">
+            <UserAvatar id={user.uid} name={shownName} className="size-16 text-2xl" />
+            <div className="flex flex-col items-center gap-0.5">
+              {editing ? (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    saveName()
+                  }}
+                >
+                  <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="h-9 rounded-full" />
+                  <Button size="pill" className="h-9">
+                    OK
+                  </Button>
+                </form>
+              ) : (
+                <h2 className="text-xl font-bold">{shownName}</h2>
+              )}
+              <span className="text-sm text-muted-foreground">{user.email}</span>
+            </div>
+            <dl className="grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 border-t border-border/70 pt-4 text-left text-sm">
+              <dt className="text-muted-foreground">Membre depuis</dt>
+              <dd className="text-right font-semibold first-letter:uppercase">{since}</dd>
+              <dt className="text-muted-foreground">Groupes</dt>
               <dd className="text-right font-semibold">{groups?.length ?? '…'}</dd>
-              <dt className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Connexion</dt>
-              <dd className="text-right font-semibold">{viaGoogle ? 'Google' : 'Courriel'}</dd>
+              <dt className="text-muted-foreground">Connexion</dt>
+              <dd className="text-right font-semibold">
+                {viaGoogle ? 'Google' : 'Courriel'}
+                {(user.emailVerified || viaGoogle) && <BadgeCheck className="ml-1 inline size-4 text-primary" aria-label="Compte vérifié" />}
+              </dd>
             </dl>
-            <Button variant="secondary" className="w-full rounded-full" onClick={() => setEditing(true)}>
-              <Pencil /> Modifier mon nom
+            <Button variant="secondary" className="h-10 w-full rounded-full" onClick={() => setEditing(true)}>
+              Modifier mon nom
             </Button>
-          </Card>
+          </Panel>
 
-          <Card className="gap-3 border-0 p-5 shadow-soft">
-            <span className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Activité financière</span>
-            <div className="grid grid-cols-2 gap-3">
+          <Panel title="Activité ce mois-ci">
+            <div className="flex items-end justify-between gap-3">
               <span className="flex flex-col">
-                <strong className="text-2xl">{formatMoney(myMonth)}</strong>
-                <span className="text-xs text-muted-foreground">Ta part ce mois-ci</span>
+                <strong className="text-2xl tracking-tight">{formatMoney(myMonth)}</strong>
+                <span className="text-xs text-muted-foreground">Ta part</span>
               </span>
               <span className="flex flex-col items-end text-right">
-                <strong className="text-2xl text-positive">{formatMoney(received)}</strong>
+                <strong className="text-2xl tracking-tight text-positive">{formatMoney(received)}</strong>
                 <span className="text-xs text-muted-foreground">Remboursements reçus</span>
               </span>
             </div>
-          </Card>
+          </Panel>
         </div>
 
         <div className="flex flex-col gap-5">
-          <Card className="border-0 shadow-soft">
-            <CardHeader>
-              <CardTitle className="text-lg">Préférences</CardTitle>
-              <CardDescription>Réglages de l'app sur cet appareil.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              <label className="flex cursor-pointer items-center gap-3.5 rounded-xl bg-muted/50 p-3">
-                <span className={rowIcon}>
-                  <Moon className="size-5" />
-                </span>
-                <span className="flex flex-1 flex-col">
-                  <span className="font-medium">Apparence sombre</span>
-                  <span className="text-xs text-muted-foreground">Le mode clair est utilisé par défaut.</span>
-                </span>
-                <Switch checked={dark} onCheckedChange={(on) => setTheme(on ? 'dark' : 'light')} />
-              </label>
-              <label className="flex cursor-pointer items-center gap-3.5 rounded-xl bg-muted/50 p-3">
-                <span className={rowIcon}>
-                  <Bell className="size-5" />
-                </span>
-                <span className="flex flex-1 flex-col">
-                  <span className="font-medium">Notifications</span>
-                  <span className="text-xs text-muted-foreground">{PUSH_HINTS[push.status]}</span>
-                </span>
-                <Switch
-                  checked={push.status === 'on'}
-                  disabled={push.status !== 'on' && push.status !== 'off'}
-                  onCheckedChange={(on) => (on ? push.enable() : push.disable())}
-                />
-              </label>
-            </CardContent>
-          </Card>
-
-          <Card className="border-0 shadow-soft">
-            <CardHeader>
-              <CardTitle className="text-lg">Mes groupes</CardTitle>
-              <CardDescription>Ton solde dans chaque groupe.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {(groups ?? []).length === 0 && <p className="text-sm text-muted-foreground">Aucun groupe pour l'instant.</p>}
-              {(groups ?? []).map((g) => (
-                <Link key={g.id} to={`/g/${g.id}`} className="flex items-center gap-3.5 rounded-xl p-2.5 hover:bg-muted/60">
-                  <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
-                    <Users className="size-5" />
-                  </span>
+          <Panel title="Préférences" className="gap-1">
+            <ul className="divide-y divide-border/70">
+              <li>
+                <label className="flex cursor-pointer items-center gap-3 py-3">
                   <span className="flex flex-1 flex-col">
-                    <span className="font-semibold">{g.name}</span>
-                    <span className="text-xs text-muted-foreground">Ta part : {g.members[user.uid]?.share ?? 0} %</span>
+                    <span className="text-sm font-semibold">Apparence sombre</span>
+                    <span className="text-xs text-muted-foreground">Le mode clair est utilisé par défaut.</span>
                   </span>
-                  {byGroup && <Money value={groupSummary(g, byGroup[g.id] ?? [], user.uid).balance} currency={g.currency} className="font-bold" />}
-                  <ChevronRight className="size-5 text-muted-foreground" />
-                </Link>
-              ))}
-            </CardContent>
-          </Card>
+                  <Switch checked={dark} onCheckedChange={(on) => setTheme(on ? 'dark' : 'light')} />
+                </label>
+              </li>
+              <li>
+                <label className="flex cursor-pointer items-center gap-3 pt-3">
+                  <span className="flex flex-1 flex-col">
+                    <span className="text-sm font-semibold">Notifications</span>
+                    <span className="text-xs text-muted-foreground">{PUSH_HINTS[push.status]}</span>
+                  </span>
+                  <Switch
+                    checked={push.status === 'on'}
+                    disabled={push.status !== 'on' && push.status !== 'off'}
+                    onCheckedChange={(on) => (on ? push.enable() : push.disable())}
+                  />
+                </label>
+              </li>
+            </ul>
+          </Panel>
 
-          <Card className="border-0 shadow-soft">
-            <CardHeader>
-              <CardTitle className="text-lg">Sécurité</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-1">
+          <Panel title="Mes groupes" className="gap-1">
+            {(groups ?? []).length === 0 && <p className="pt-2 text-sm text-muted-foreground">Aucun groupe pour l'instant.</p>}
+            <ul className="divide-y divide-border/70">
+              {(groups ?? []).map((g) => (
+                <li key={g.id}>
+                  <Link to={`/g/${g.id}`} className="group flex items-center gap-3 py-3">
+                    <span className="flex flex-1 flex-col">
+                      <span className="text-sm font-semibold group-hover:text-primary">{g.name}</span>
+                      <span className="text-xs text-muted-foreground">Ta part : {g.members[user.uid]?.share ?? 0} %</span>
+                    </span>
+                    {byGroup && (
+                      <Money
+                        value={groupSummary(g, byGroup[g.id] ?? [], user.uid).balance}
+                        currency={g.currency}
+                        className="text-sm font-bold"
+                      />
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+
+          <Panel title="Sécurité" className="gap-1">
+            <ul className="divide-y divide-border/70">
               {!viaGoogle && (
-                <button className="flex items-center gap-3.5 rounded-xl p-2.5 text-left hover:bg-muted/60" onClick={resetPassword}>
-                  <span className={rowIcon}>
-                    <KeyRound className="size-5" />
-                  </span>
-                  <span className="flex-1">Changer mon mot de passe</span>
-                  <ChevronRight className="size-5 text-muted-foreground" />
-                </button>
+                <li>
+                  <button className="flex w-full items-center gap-3 py-3 text-left text-sm font-semibold hover:text-primary" onClick={resetPassword}>
+                    <span className="flex-1">Changer mon mot de passe</span>
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </button>
+                </li>
               )}
-              <button
-                className="flex items-center gap-3.5 rounded-xl p-2.5 text-left text-destructive hover:bg-destructive/5"
-                onClick={() => signOut(auth)}
-              >
-                <span className={`${rowIcon} bg-destructive/10`}>
-                  <LogOut className="size-5" />
-                </span>
-                <span className="flex-1">Se déconnecter</span>
-                <ChevronRight className="size-5" />
-              </button>
-            </CardContent>
-          </Card>
+              <li>
+                <button
+                  className="flex w-full items-center gap-3 py-3 text-left text-sm font-semibold text-destructive hover:opacity-80"
+                  onClick={() => signOut(auth)}
+                >
+                  <span className="flex-1">Se déconnecter</span>
+                  <ChevronRight className="size-4" />
+                </button>
+              </li>
+            </ul>
+          </Panel>
         </div>
       </div>
     </Page>

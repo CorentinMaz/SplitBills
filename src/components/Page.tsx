@@ -29,12 +29,33 @@ export function Loading() {
   return <div className="py-20 text-center text-muted-foreground">Chargement…</div>
 }
 
-/** Small uppercase label above a page title, e.g. "ESPACE PARTAGÉ". */
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+/** White card for a page section, with an optional title and a line under it. */
+export function Panel({
+  title,
+  hint,
+  action,
+  children,
+  className,
+}: {
+  title?: ReactNode
+  hint?: ReactNode
+  action?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <span className={cn('flex items-center gap-2 text-xs font-bold tracking-wider text-primary uppercase', className)}>
+    <section className={cn('flex flex-col gap-4 rounded-3xl border border-border/70 bg-card p-5 md:p-6', className)}>
+      {(title || action) && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-col">
+            <h2 className="text-base font-bold">{title}</h2>
+            {hint && <p className="text-xs text-muted-foreground first-letter:uppercase">{hint}</p>}
+          </div>
+          {action}
+        </div>
+      )}
       {children}
-    </span>
+    </section>
   )
 }
 
