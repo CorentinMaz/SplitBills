@@ -11,6 +11,8 @@ function shortMonth(ym: string) {
   return monthShortFmt.format(new Date(y, m - 1, 1)).replace('.', '')
 }
 
+const TOOLTIP_HEADROOM = 1.3
+
 /**
  * One series, one hue: monthly totals as columns. The selected months are full strength,
  * the rest a lighter step of the same hue. Hover shows the exact value; click selects.
@@ -26,7 +28,7 @@ export default function MonthlyColumns({
   onSelect: (month: string) => void
 }) {
   const [hover, setHover] = useState<number | null>(null)
-  const top = Math.max(...data.map((d) => d.value), 1)
+  const top = Math.max(...data.map((d) => d.value), 1) * TOOLTIP_HEADROOM
   const shown = hover ?? data.findLastIndex((d) => selected.includes(d.month))
 
   return (
@@ -35,6 +37,7 @@ export default function MonthlyColumns({
       <div className="relative flex h-52 items-stretch">
         {data.map((d, i) => {
           const on = selected.includes(d.month)
+
           return (
             <button
               key={d.month}

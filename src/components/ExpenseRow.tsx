@@ -1,5 +1,6 @@
 import { Banknote, Receipt, Repeat } from 'lucide-react'
 import { useOpenExpense } from '@/components/ExpenseDialog'
+import IconTile from '@/components/IconTile'
 import { Button } from '@/components/ui/button'
 import { categoryOf, TINTS } from '@/lib/categories'
 import { relativeDay } from '@/lib/dates'
@@ -19,12 +20,8 @@ type Props = {
 }
 
 const rowClass = 'flex w-full items-center gap-3 p-3.5'
-const tileClass = 'grid size-10 shrink-0 place-items-center rounded-xl [&_svg]:size-5'
 
-/**
- * One line of a RowList. On the right: your share of the bill, or, when you paid it,
- * what the others owe you back. Below it, the bill's total.
- */
+/** One entry of a RowList: an expense with your share over its total, or a refund with its amount. */
 export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, groupName, onDeletePayment }: Props) {
   const openExpense = useOpenExpense()
   const money = (n: number) => formatMoney(n, currency)
@@ -33,9 +30,7 @@ export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, gr
   if (e.kind === 'payment') {
     return (
       <li className={rowClass}>
-        <span className={cn(tileClass, TINTS.green)}>
-          <Banknote />
-        </span>
+        <IconTile icon={Banknote} tint={TINTS.green} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold">
             {nameOf(e.paidBy)} → {nameOf(e.to)}
@@ -69,9 +64,7 @@ export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, gr
         onClick={() => openExpense({ groupId, expense: e })}
         className={cn(rowClass, 'text-left transition-colors hover:bg-muted/50')}
       >
-        <span className={cn(tileClass, cat.tint)}>
-          <cat.icon />
-        </span>
+        <IconTile icon={cat.icon} tint={cat.tint} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5 text-sm font-semibold">
             <span className="truncate">{e.title}</span>

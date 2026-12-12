@@ -34,6 +34,13 @@ export const TINTS = {
   gray: 'bg-muted text-muted-foreground',
 }
 
+const GROUP_TINTS = [TINTS.teal, TINTS.blue, TINTS.violet, TINTS.orange, TINTS.pink, TINTS.indigo]
+
+/** Soft tint for the group at this place in the user's list. */
+export function groupTint(index: number) {
+  return GROUP_TINTS[index % GROUP_TINTS.length]
+}
+
 export const CATEGORIES: Category[] = [
   { id: 'groceries', color: '#1baf7a', label: 'Épicerie', icon: ShoppingCart, tint: TINTS.teal },
   { id: 'food', color: '#eb6834', label: 'Resto', icon: Utensils, tint: TINTS.orange },

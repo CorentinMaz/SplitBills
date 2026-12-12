@@ -6,7 +6,7 @@ import Donut from '@/components/Donut'
 import ExpenseRow from '@/components/ExpenseRow'
 import GroupCard from '@/components/GroupCard'
 import MonthPicker from '@/components/MonthPicker'
-import { Loading, Money, Page, RowList } from '@/components/Page'
+import { HeroCard, HeroFigures, Loading, Money, Page, Panel, RowList, StatCard } from '@/components/Page'
 import UserAvatar from '@/components/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { useAllEntries } from '@/data/entries'
@@ -214,34 +214,25 @@ function MobileHome({
         <MonthPicker value={picker.month} onChange={picker.setMonth} earliest={picker.earliest} compact />
       </header>
 
-      <section className="bg-hero rounded-3xl p-5 text-white shadow-lg shadow-teal-900/10">
-        <span className="text-xs font-medium text-teal-100/90">Solde net global</span>
-        <div className="mt-1 mb-4 text-3xl font-extrabold tracking-tight [&_span]:text-white">
-          <Money value={balance} />
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-white/15 pt-3.5">
-          <div className="flex items-center gap-4">
-            <span className="flex flex-col">
-              <span className="text-[11px] text-teal-100/80">On te doit</span>
-              <span className="text-xs font-bold">{formatMoney(owedToMe)}</span>
-            </span>
-            <span className="h-6 w-px bg-white/20" />
-            <span className="flex flex-col">
-              <span className="text-[11px] text-teal-100/80">Tu dois</span>
-              <span className="text-xs font-bold text-amber-200">{formatMoney(iOwe)}</span>
-            </span>
-          </div>
-          {(iOwe > 0 || owedToMe > 0) && (
-            <Button
-              variant="inverse"
-              size="pill"
-              onClick={() => (iOwe > 0 ? settle(owedTo, user.uid) : remind(owedBy.map((p) => p.name).join(', '), owedToMe))}
-            >
-              {iOwe > 0 ? 'Tout régler' : 'Relancer'}
-            </Button>
-          )}
-        </div>
-      </section>
+      <HeroCard label="Solde net global" value={<Money value={balance} />}>
+        <HeroFigures
+          figures={[
+            { label: 'On te doit', value: formatMoney(owedToMe) },
+            { label: 'Tu dois', value: formatMoney(iOwe), className: 'text-amber-200' },
+          ]}
+          action={
+            (iOwe > 0 || owedToMe > 0) && (
+              <Button
+                variant="inverse"
+                size="pill"
+                onClick={() => (iOwe > 0 ? settle(owedTo, user.uid) : remind(owedBy.map((p) => p.name).join(', '), owedToMe))}
+              >
+                {iOwe > 0 ? 'Tout régler' : 'Relancer'}
+              </Button>
+            )
+          }
+        />
+      </HeroCard>
 
       {groups.length > 1 && (
         <div className="no-scrollbar -mx-5 -my-1 flex gap-2 overflow-x-auto px-5">
@@ -312,7 +303,6 @@ function DesktopHome({
   const categories = byCategory(monthExpenses)
   const monthTotal = categories.reduce((s, c) => s + c.amount, 0)
   const firstName = displayName(user).split(' ')[0]
-  const card = 'rounded-3xl border border-border/70 bg-card p-6'
 
   return (
     <Page className="hidden gap-6 md:flex">
@@ -322,38 +312,36 @@ function DesktopHome({
       </header>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="bg-hero flex flex-col justify-between gap-2 rounded-3xl p-6 text-white">
-          <span className="text-sm text-teal-100/90">Solde net global</span>
-          <span className="text-[34px] font-bold tracking-tight [&_span]:text-white">
-            <Money value={balance} />
-          </span>
-          <span className="text-sm text-teal-100/90">
+        <HeroCard label="Solde net global" value={<Money value={balance} />} className="justify-between p-6">
+          <span className="text-sm text-teal-50/90">
             {balance > 0.005 ? 'Créditeur' : balance < -0.005 ? 'Débiteur' : 'Quitte'} sur {groups.length} groupe
             {groups.length > 1 ? 's' : ''}
           </span>
-        </div>
-        <div className={cn(card, 'flex flex-col justify-between gap-4')}>
-          <span className="text-sm text-muted-foreground">On te doit</span>
-          <span className="flex items-end justify-between gap-3">
-            <span className="text-[34px] leading-none font-bold tracking-tight text-positive">{formatMoney(owedToMe)}</span>
-            {owedToMe > 0 && (
+        </HeroCard>
+        <StatCard
+          label="On te doit"
+          value={<span className="text-positive">{formatMoney(owedToMe)}</span>}
+          action={
+            owedToMe > 0 && (
               <Button variant="secondary" size="pill" onClick={() => remind(owedBy.map((p) => p.name).join(', '), owedToMe)}>
                 Relancer
               </Button>
-            )}
-          </span>
-        </div>
-        <div className={cn(card, 'flex flex-col justify-between gap-4')}>
-          <span className="text-sm text-muted-foreground">Tu dois</span>
-          <span className="flex items-end justify-between gap-3">
-            <span className="text-[34px] leading-none font-bold tracking-tight text-negative">{formatMoney(iOwe)}</span>
-            {iOwe > 0 && (
+            )
+          }
+          className="p-6"
+        />
+        <StatCard
+          label="Tu dois"
+          value={<span className="text-negative">{formatMoney(iOwe)}</span>}
+          action={
+            iOwe > 0 && (
               <Button size="pill" onClick={() => settle(owedTo, user.uid)}>
                 Régler
               </Button>
-            )}
-          </span>
-        </div>
+            )
+          }
+          className="p-6"
+        />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -388,8 +376,7 @@ function DesktopHome({
         </div>
 
         <div className="flex flex-col gap-6">
-          <section className={cn(card, 'flex flex-col gap-3')}>
-            <h2 className="text-base font-bold">À régler</h2>
+          <Panel title="À régler" className="gap-3">
             {people.length === 0 ? (
               <p className="text-sm text-muted-foreground">Personne ne doit rien à personne 🎉</p>
             ) : (
@@ -399,13 +386,12 @@ function DesktopHome({
                 ))}
               </ul>
             )}
-          </section>
+          </Panel>
 
-          <section className={cn(card, 'flex flex-col gap-4')}>
-            <h2 className="flex items-baseline justify-between gap-3 text-base font-bold">
-              {picker.isCurrent ? 'Dépenses du mois' : `Dépenses de ${monthName(picker.month, false)}`}
-              <span>{formatMoney(monthTotal)}</span>
-            </h2>
+          <Panel
+            title={picker.isCurrent ? 'Dépenses du mois' : `Dépenses de ${monthName(picker.month, false)}`}
+            action={<span className="font-bold">{formatMoney(monthTotal)}</span>}
+          >
             <div className="flex justify-center py-2">
               <Donut slices={categories.map((c) => ({ value: c.amount, color: categoryOf(c.id).color }))}>
                 <span className="flex flex-col">
@@ -428,7 +414,7 @@ function DesktopHome({
                 )
               })}
             </ul>
-          </section>
+          </Panel>
         </div>
       </div>
     </Page>

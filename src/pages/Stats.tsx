@@ -6,6 +6,7 @@ import MonthsPicker from '@/components/MonthsPicker'
 import MonthlyColumns from '@/components/MonthlyColumns'
 import { Loading, Page, Panel, StatCard } from '@/components/Page'
 import { useOpenExpense } from '@/components/ExpenseDialog'
+import IconTile from '@/components/IconTile'
 import UserAvatar from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -150,7 +151,8 @@ export default function Stats() {
         }
         action={
           <span className="text-xs text-muted-foreground">
-            Moyenne : {formatMoney(series.reduce((s, d) => s + d.value, 0) / series.length)} / mois
+            Moyenne : <span className="md:hidden">{formatMoney(average(series.slice(-6)))}</span>
+            <span className="hidden md:inline">{formatMoney(average(series))}</span> / mois
           </span>
         }
       >
@@ -189,9 +191,7 @@ export default function Stats() {
                 key={id}
                 label={
                   <span className="flex items-center gap-2.5">
-                    <span className={cn('grid size-7 place-items-center rounded-lg', cat.tint)}>
-                      <cat.icon className="size-4" />
-                    </span>
+                    <IconTile icon={cat.icon} tint={cat.tint} size="xs" />
                     {cat.label}
                   </span>
                 }
@@ -249,9 +249,7 @@ export default function Stats() {
                       onClick={() => openExpense({ groupId: g.id, expense: e })}
                       className="flex w-full items-center gap-3 px-5 py-3.5 text-left"
                     >
-                      <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', cat.tint)}>
-                        <cat.icon className="size-4.5" />
-                      </span>
+                      <IconTile icon={cat.icon} tint={cat.tint} />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate font-semibold">{e.title}</span>
                         <span className="truncate text-xs text-muted-foreground">
@@ -307,9 +305,7 @@ export default function Stats() {
                         <TableCell className="py-4 pl-6 whitespace-nowrap text-muted-foreground">{relativeDay(e.date)}</TableCell>
                         <TableCell>
                           <span className="flex items-center gap-3">
-                            <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', cat.tint)}>
-                              <cat.icon className="size-4" />
-                            </span>
+                            <IconTile icon={cat.icon} tint={cat.tint} size="sm" />
                             <span className="flex flex-col">
                               <span className="font-semibold">{e.title}</span>
                               <span className="text-xs text-muted-foreground">{cat.label}</span>
@@ -431,6 +427,10 @@ function BarRow({
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </button>
   )
+}
+
+function average(list: { value: number }[]) {
+  return list.reduce((s, d) => s + d.value, 0) / list.length
 }
 
 function Empty() {

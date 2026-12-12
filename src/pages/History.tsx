@@ -4,8 +4,10 @@ import { useSearchParams } from 'react-router-dom'
 import { useUser } from '@/auth'
 import { useOpenExpense } from '@/components/ExpenseDialog'
 import ExpenseRow from '@/components/ExpenseRow'
+import IconTile from '@/components/IconTile'
+import MonthHeader from '@/components/MonthHeader'
 import MonthsPicker from '@/components/MonthsPicker'
-import { Loading, Money, Page, RowList, StatCard } from '@/components/Page'
+import { HeroCard, HeroFigures, Loading, Money, Page, RowList, StatCard } from '@/components/Page'
 import UserAvatar from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,7 @@ import { useAllEntries } from '@/data/entries'
 import { useGroups } from '@/data/groups'
 import { computeBalances } from '@/lib/balance'
 import { CATEGORIES, categoryOf, TINTS } from '@/lib/categories'
-import { currentMonthName, inMonths, monthName, monthRange, periodLabel } from '@/lib/dates'
+import { currentMonthName, inMonths, monthRange, periodLabel } from '@/lib/dates'
 import { formatMoney, round2, today } from '@/lib/money'
 import { nameIn } from '@/lib/names'
 import { myShareOf } from '@/lib/stats'
@@ -116,25 +118,17 @@ export default function History() {
           </span>
         </header>
 
-        <section className="bg-hero rounded-3xl p-5 text-white shadow-lg shadow-teal-900/10">
-          <span className="text-xs font-medium text-teal-100/90 first-letter:uppercase">
-            {months.length ? `Dépensé sur ${cardLabel}` : `Dépensé en ${cardLabel}`}
-          </span>
-          <div className="mt-1 mb-4 text-3xl font-extrabold tracking-tight">{formatMoney(monthSpent)}</div>
-          <div className="flex items-center gap-4 border-t border-white/15 pt-3.5">
-            <span className="flex flex-col">
-              <span className="text-[11px] text-teal-100/80">Ta part</span>
-              <span className="text-xs font-bold">{formatMoney(monthMine)}</span>
-            </span>
-            <span className="h-6 w-px bg-white/20" />
-            <span className="flex flex-col">
-              <span className="text-[11px] text-teal-100/80">Solde net</span>
-              <span className="text-xs font-bold [&_span]:text-white">
-                <Money value={round2(owed - owe)} />
-              </span>
-            </span>
-          </div>
-        </section>
+        <HeroCard
+          label={months.length ? `Dépensé sur ${cardLabel}` : `Dépensé en ${cardLabel}`}
+          value={formatMoney(monthSpent)}
+        >
+          <HeroFigures
+            figures={[
+              { label: 'Ta part', value: formatMoney(monthMine) },
+              { label: 'Solde net', value: <Money value={round2(owed - owe)} /> },
+            ]}
+          />
+        </HeroCard>
 
         {searchChip}
         <div className="no-scrollbar -mx-5 -my-1 flex gap-2 overflow-x-auto px-5">
@@ -155,12 +149,7 @@ export default function History() {
         {byMonth.length === 0 && <p className="py-8 text-center text-muted-foreground">Rien à afficher.</p>}
         {byMonth.map((m) => (
           <section key={m.month} className="flex flex-col gap-2.5">
-            <h2 className="flex items-baseline justify-between gap-3 px-1">
-              <span className="text-sm font-bold first-letter:uppercase">{monthName(m.month)}</span>
-              <span className="text-xs text-muted-foreground">
-                Total <strong className="text-sm text-foreground">{formatMoney(spentOf(m.items))}</strong>
-              </span>
-            </h2>
+<MonthHeader month={m.month} total={spentOf(m.items)} />
             <RowList>
               {m.items.map(({ entry, group }) => (
                 <ExpenseRow
@@ -267,9 +256,7 @@ export default function History() {
                     </TableCell>
                     <TableCell>
                       <span className="flex items-center gap-3">
-                        <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', cat?.tint ?? TINTS.green)}>
-                          {cat ? <cat.icon className="size-4.5" /> : <Banknote className="size-4.5" />}
-                        </span>
+                        <IconTile icon={cat?.icon ?? Banknote} tint={cat?.tint ?? TINTS.green} />
                         <span className="flex flex-col">
                           <span className="font-semibold">{isExpense ? e.title : `${name(e.paidBy)} → ${name(e.to)}`}</span>
                           <span

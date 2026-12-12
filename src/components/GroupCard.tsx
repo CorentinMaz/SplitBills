@@ -1,11 +1,14 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import GroupIcon from '@/components/GroupIcon'
+import IconTile from '@/components/IconTile'
 import { Money } from '@/components/Page'
 import { AvatarStack } from '@/components/UserAvatar'
+import { buttonVariants } from '@/components/ui/button'
+import { groupTint } from '@/lib/categories'
 import { relativeDay } from '@/lib/dates'
 import { membersLabel } from '@/lib/names'
 import type { groupSummary } from '@/lib/stats'
+import { cn } from '@/lib/utils'
 import type { Group } from '@/types'
 
 type Props = {
@@ -29,7 +32,7 @@ export default function GroupCard({ group, summary, index, detail }: Props) {
       className="group/card flex flex-col gap-4 rounded-3xl border border-border/70 bg-card p-5 transition-colors hover:border-primary/30"
     >
       <div className="flex items-start justify-between gap-3">
-        <GroupIcon index={index} />
+        <IconTile icon={Users} tint={groupTint(index)} />
         <AvatarStack
           people={group.memberIds.map((id) => ({ id, name: group.members[id]?.name }))}
           max={3}
@@ -47,7 +50,12 @@ export default function GroupCard({ group, summary, index, detail }: Props) {
           </span>
           <Money value={bal} currency={group.currency} className="text-lg font-bold" />
         </span>
-        <span className="flex h-8 items-center gap-1 rounded-full border px-3.5 text-xs font-semibold transition-colors group-hover/card:border-primary/40 group-hover/card:text-primary">
+        <span
+          className={cn(
+            buttonVariants({ variant: 'outline', size: 'pill' }),
+            'bg-card group-hover/card:border-primary/40 group-hover/card:text-primary',
+          )}
+        >
           Ouvrir <ArrowRight className="size-3.5" />
         </span>
       </div>

@@ -25,8 +25,9 @@ import EntryRowWide from '@/components/EntryRowWide'
 import { useOpenExpense } from '@/components/ExpenseDialog'
 import ExpenseRow from '@/components/ExpenseRow'
 import GroupIcon from '@/components/GroupIcon'
+import MonthHeader from '@/components/MonthHeader'
 import MonthsPicker from '@/components/MonthsPicker'
-import { Loading, Money, Page, RowList } from '@/components/Page'
+import { HeroCard, Loading, Money, Page, RowList } from '@/components/Page'
 import PageHeader from '@/components/PageHeader'
 import UserAvatar, { AvatarStack } from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
@@ -39,7 +40,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { deleteEntry, useEntries } from '@/data/entries'
 import { useGroup } from '@/data/groups'
 import { CATEGORIES, categoryOf } from '@/lib/categories'
-import { inMonths, monthName, monthRange, relativeDay } from '@/lib/dates'
+import { inMonths, monthRange, relativeDay } from '@/lib/dates'
 import { shareInvite } from '@/lib/invite'
 import { formatMoney, round2, today } from '@/lib/money'
 import { nameIn } from '@/lib/names'
@@ -106,17 +107,6 @@ function useGroupData(group: Group, entries: Entry[], { months }: Period) {
   return { me, summary, shown, expenses, spent, available, settleAll, invite, name: nameIn(group, me) }
 }
 
-function MonthHeader({ month, total, currency }: { month: string; total: number; currency: string }) {
-  return (
-    <h2 className="flex items-baseline justify-between gap-3 px-1">
-      <span className="text-sm font-bold first-letter:uppercase">{monthName(month)}</span>
-      <span className="text-xs text-muted-foreground">
-        Total <strong className="text-sm text-foreground">{formatMoney(total, currency)}</strong>
-      </span>
-    </h2>
-  )
-}
-
 /** What each member paid and what was theirs, over every expense: the two sides of their balance. */
 function memberTotals(group: Group, entries: Entry[]) {
   const expenses = entries.filter((e): e is Expense => e.kind === 'expense')
@@ -167,24 +157,21 @@ function MobileGroup({ group, entries, period }: { group: Group; entries: Entry[
         }
       />
 
-      <section className="flex flex-col gap-4 rounded-3xl bg-hero p-5 text-white shadow-lg shadow-teal-900/10">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-teal-50/90">Ton solde dans le groupe</span>
+      <HeroCard
+        label="Ton solde dans le groupe"
+        value={<Money value={mine} currency={group.currency} />}
+        aside={
           <AvatarStack
             people={group.memberIds.map((id) => ({ id, name: group.members[id]?.name }))}
             max={4}
             ring="ring-white/90"
             className="size-7 text-[10px]"
           />
-        </div>
-        <div className="flex items-end justify-between gap-3">
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-3xl font-extrabold tracking-tight [&_span]:text-white">
-              <Money value={mine} currency={group.currency} />
-            </span>
-            <span className="text-xs text-teal-50/80">
-              Total {money(summary.total)} · Ta part {money(totals[me]?.part ?? 0)}
-            </span>
+        }
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-teal-50/80">
+            Total {money(summary.total)} · Ta part {money(totals[me]?.part ?? 0)}
           </span>
           {owedToMe.length > 0 && (
             <Button
@@ -208,7 +195,7 @@ function MobileGroup({ group, entries, period }: { group: Group; entries: Entry[
             </Button>
           )}
         </div>
-      </section>
+      </HeroCard>
 
       <PendingTransfers group={group} data={data} />
 

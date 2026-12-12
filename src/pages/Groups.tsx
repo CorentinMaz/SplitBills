@@ -1,9 +1,9 @@
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useUser } from '@/auth'
 import GroupCard from '@/components/GroupCard'
-import GroupIcon from '@/components/GroupIcon'
+import IconTile from '@/components/IconTile'
 import { Loading, Money, Page, RowList, StatCard } from '@/components/Page'
 import { AvatarStack } from '@/components/UserAvatar'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAllEntries } from '@/data/entries'
 import { createGroup, useGroups } from '@/data/groups'
+import { groupTint } from '@/lib/categories'
 import { relativeDay } from '@/lib/dates'
 import { reportError } from '@/lib/errors'
 import { formatMoney, round2 } from '@/lib/money'
@@ -176,7 +177,7 @@ function MobileRow({ group: g, index, summary, me }: { group: Group; index: numb
   return (
     <li className="flex flex-col gap-3 p-4">
       <Link to={`/g/${g.id}`} className="flex items-center gap-3">
-        <GroupIcon index={index} />
+        <IconTile icon={Users} tint={groupTint(index)} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-bold">{g.name}</span>
           <span className="truncate text-xs text-muted-foreground">

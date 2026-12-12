@@ -46,7 +46,7 @@ export default function Profile() {
   for (const g of groups ?? []) {
     for (const e of byGroup?.[g.id] ?? []) {
       if (e.kind === 'expense' && e.date.startsWith(month)) myMonth += myShareOf(e, user.uid)
-      if (e.kind === 'payment' && e.to === user.uid) received += e.amount
+      if (e.kind === 'payment' && e.to === user.uid && e.date.startsWith(month)) received += e.amount
     }
   }
   const viaGoogle = user.providerData.some((p) => p.providerId === 'google.com')
