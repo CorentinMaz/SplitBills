@@ -100,7 +100,7 @@ export function seedEntries(): Record<string, Entry[]> {
       expense('IGA', 'groceries', 148.32, 'lea', 30, COUPLE),
       payment(250, 'lea', DEMO_UID, 26),
       expense('Vidéotron internet', 'bills', 75, DEMO_UID, 22, COUPLE),
-      expense('Pharmaprix', 'other', 34.18, 'lea', 18, COUPLE),
+      expense('Pharmaprix', 'health', 34.18, 'lea', 18, COUPLE),
       expense('Loyer', 'home', 1650, DEMO_UID, 8, COUPLE),
       expense('Metro', 'groceries', 126.75, 'lea', 6, COUPLE),
       expense('Sushi Shop', 'food', 68.5, DEMO_UID, 4, { [DEMO_UID]: 50, lea: 50 }),

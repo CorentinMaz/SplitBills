@@ -134,6 +134,13 @@
   background-image: var(--brand-gradient);
 }
 
+/* Big summary card: deep teal with a soft light in the top corner. */
+@utility bg-hero {
+  background:
+    radial-gradient(circle at 100% 10%, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0) 65%),
+    linear-gradient(135deg, #0e8d7f 0%, #0d7065 50%, #0a4f47 100%);
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

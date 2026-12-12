@@ -5,7 +5,7 @@ import { displayName, useUser } from '@/auth'
 import { useOpenExpense } from '@/components/ExpenseDialog'
 import ExpenseRow from '@/components/ExpenseRow'
 import MonthsPicker from '@/components/MonthsPicker'
-import { Eyebrow, Loading, Money, Page, StatCard } from '@/components/Page'
+import { Eyebrow, Loading, Money, Page, RowList, StatCard } from '@/components/Page'
 import UserAvatar from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -177,7 +177,7 @@ export default function History() {
                 Total <strong className="text-base text-foreground">{formatMoney(spentOf(m.items))}</strong>
               </span>
             </h2>
-            <ul className="flex flex-col gap-3">
+            <RowList>
               {m.items.map(({ entry, group }) => (
                 <ExpenseRow
                   key={entry.id}
@@ -189,7 +189,7 @@ export default function History() {
                   groupName={groups.length > 1 ? group.name : undefined}
                 />
               ))}
-            </ul>
+            </RowList>
           </section>
         ))}
       </div>

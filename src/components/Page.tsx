@@ -16,6 +16,15 @@ export function Page({ children, className }: { children: ReactNode; className?:
   )
 }
 
+/** A white card of rows split by thin lines: expenses, people to settle with… */
+export function RowList({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <ul className={cn('divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/70 bg-card', className)}>
+      {children}
+    </ul>
+  )
+}
+
 export function Loading() {
   return <div className="py-20 text-center text-muted-foreground">Chargement…</div>
 }
@@ -46,11 +55,11 @@ export function StatCard({
   className?: string
 }) {
   return (
-    <div className={cn('flex items-center justify-between gap-4 rounded-xl bg-card p-5 shadow-soft', className)}>
+    <div className={cn('flex items-center justify-between gap-4 rounded-3xl border border-border/70 bg-card p-5', className)}>
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-xs font-bold tracking-wider uppercase opacity-80">{label}</span>
-        <span className="text-3xl font-bold tracking-tight">{value}</span>
-        {hint && <span className="text-sm opacity-80">{hint}</span>}
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="text-3xl font-extrabold tracking-tight">{value}</span>
+        {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
       </div>
       {Icon && (
         <span className={cn('grid size-14 shrink-0 place-items-center rounded-full', tint)}>

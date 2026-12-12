@@ -1,12 +1,15 @@
 import {
   Car,
   Ellipsis,
+  HeartPulse,
   House,
   type LucideIcon,
   PartyPopper,
   Plane,
   Receipt,
+  ShoppingBag,
   ShoppingCart,
+  Tv,
   Utensils,
 } from 'lucide-react'
 
@@ -24,6 +27,9 @@ export const TINTS = {
   cyan: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
   pink: 'bg-pink-100 text-pink-700 dark:bg-pink-400/15 dark:text-pink-300',
   indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300',
+  red: 'bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300',
+  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300',
+  sky: 'bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300',
   green: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
   gray: 'bg-muted text-muted-foreground',
 }
@@ -36,6 +42,9 @@ export const CATEGORIES: Category[] = [
   { id: 'transport', color: '#eda100', label: 'Transport', icon: Car, tint: TINTS.cyan },
   { id: 'fun', color: '#e87ba4', label: 'Sorties', icon: PartyPopper, tint: TINTS.pink },
   { id: 'travel', color: '#008300', label: 'Voyage', icon: Plane, tint: TINTS.indigo },
+  { id: 'health', color: '#d23f3f', label: 'Santé', icon: HeartPulse, tint: TINTS.red },
+  { id: 'subscriptions', color: '#0b97b8', label: 'Abonnements', icon: Tv, tint: TINTS.sky },
+  { id: 'shopping', color: '#9a6a12', label: 'Achats', icon: ShoppingBag, tint: TINTS.amber },
   { id: 'other', color: '#94a3b8', label: 'Autre', icon: Ellipsis, tint: TINTS.gray },
 ]
 

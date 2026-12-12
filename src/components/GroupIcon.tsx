@@ -1,11 +1,21 @@
 import { Users } from 'lucide-react'
+import { TINTS } from '@/lib/categories'
 import { cn } from '@/lib/utils'
 
-/** Solid colors cycled across groups, used for card headers and icon tiles. */
-export const GROUP_COLORS = ['bg-teal-600', 'bg-blue-600', 'bg-violet-600', 'bg-orange-500', 'bg-pink-600', 'bg-indigo-600']
+/** Soft tints cycled across groups, for their icon tiles. */
+const GROUP_TINTS = [TINTS.teal, TINTS.blue, TINTS.violet, TINTS.orange, TINTS.pink, TINTS.indigo]
 
-export function groupColor(index: number) {
-  return GROUP_COLORS[index % GROUP_COLORS.length]
+export function groupTint(index: number) {
+  return GROUP_TINTS[index % GROUP_TINTS.length]
+}
+
+/** Small tinted square with the group icon, as in the group lists. */
+export function GroupTile({ index, className }: { index: number; className?: string }) {
+  return (
+    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl [&_svg]:size-5', groupTint(index), className)}>
+      <Users />
+    </span>
+  )
 }
 
 export default function GroupIcon({ className }: { className?: string }) {

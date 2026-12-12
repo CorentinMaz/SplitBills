@@ -7,7 +7,7 @@ export default function PageHeader({ title, back, actions }: { title?: string; b
   return (
     <header className="flex items-center gap-2">
       {back ? (
-        <Button asChild variant="secondary" size="icon" className="rounded-full bg-muted text-foreground">
+        <Button asChild variant="outline" size="icon" className="rounded-full bg-card">
           <Link to={back} aria-label="Retour">
             <ArrowLeft />
           </Link>
@@ -15,7 +15,7 @@ export default function PageHeader({ title, back, actions }: { title?: string; b
       ) : (
         <span className="size-9" />
       )}
-      <h1 className="flex-1 text-center text-lg font-semibold">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-center text-lg font-bold">{title}</h1>
       <div className="flex min-w-9 justify-end gap-2">{actions}</div>
     </header>
   )
