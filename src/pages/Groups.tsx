@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useUser } from '@/auth'
 import GroupCard from '@/components/GroupCard'
-import { GroupTile } from '@/components/GroupIcon'
+import GroupIcon from '@/components/GroupIcon'
 import { Loading, Money, Page, RowList, StatCard } from '@/components/Page'
 import { AvatarStack } from '@/components/UserAvatar'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { createGroup, useGroups } from '@/data/groups'
 import { relativeDay } from '@/lib/dates'
 import { reportError } from '@/lib/errors'
 import { formatMoney, round2 } from '@/lib/money'
+import { membersLabel } from '@/lib/names'
 import { recordTransfers, remind } from '@/lib/settle'
 import { groupSummary } from '@/lib/stats'
 import { cn } from '@/lib/utils'
@@ -45,9 +46,9 @@ export default function Groups() {
     (groups ?? []).map((g) => [g.id, groupSummary(g, byGroup?.[g.id] ?? [], user.uid)]),
   )
   const settled = (g: Group) => summaries[g.id].transfers.length === 0
-  const owing = (groups ?? []).filter((g) => summaries[g.id].balance < -0.005)
+  const groupsIOwe = (groups ?? []).filter((g) => summaries[g.id].balance < -0.005)
   const net = round2((groups ?? []).reduce((s, g) => s + summaries[g.id].balance, 0))
-  const owed = round2(-owing.reduce((s, g) => s + summaries[g.id].balance, 0))
+  const iOwe = round2(-groupsIOwe.reduce((s, g) => s + summaries[g.id].balance, 0))
   const shown = (groups ?? []).filter(
     (g) =>
       (tab === 'all' || (tab === 'open' ? !settled(g) : settled(g))) &&
@@ -72,8 +73,8 @@ export default function Groups() {
       <Button className="h-11 rounded-full px-5">Créer</Button>
     </form>
   )
-  const newButton = (label: string, className: string) => (
-    <Button className={cn('rounded-full', className)} onClick={() => setCreating(!creating)}>
+  const newButton = (label: string, size: 'pill' | 'lg') => (
+    <Button size={size} className="rounded-full" onClick={() => setCreating(!creating)}>
       <Plus /> {label}
     </Button>
   )
@@ -86,16 +87,16 @@ export default function Groups() {
           <h1 className="text-2xl font-extrabold tracking-tight">Groupes</h1>
           {groups && groups.length > 0 && (
             <span className="text-xs font-medium text-muted-foreground">
-              {groups.length} groupe{groups.length > 1 ? 's' : ''} actif{groups.length > 1 ? 's' : ''}
+              {groups.length} groupe{groups.length > 1 ? 's' : ''}
             </span>
           )}
         </span>
-        {newButton('Nouveau', 'h-8 px-4 text-xs')}
+        {newButton('Nouveau', 'pill')}
       </header>
 
       <div className="hidden items-center justify-between gap-4 md:flex">
         <h1 className="text-3xl font-extrabold tracking-tight">Mes groupes</h1>
-        {newButton('Nouveau groupe', 'h-10 px-5')}
+        {newButton('Nouveau groupe', 'lg')}
       </div>
       {createForm}
 
@@ -116,10 +117,10 @@ export default function Groups() {
           <div className="hidden gap-5 md:grid md:grid-cols-3">
             <StatCard
               label="Groupes"
-              value={`${groups.length} actif${groups.length > 1 ? 's' : ''}`}
+              value={`${groups.length} au total`}
             />
             <StatCard label="Solde net global" value={<Money value={net} />} />
-            <StatCard label="En attente" value={<span className="text-negative">{formatMoney(owed)}</span>} />
+            <StatCard label="En attente" value={<span className="text-negative">{formatMoney(iOwe)}</span>} />
           </div>
 
           <div className="hidden items-center justify-between gap-3 md:flex">
@@ -154,7 +155,7 @@ export default function Groups() {
                 group={g}
                 index={groups.indexOf(g)}
                 summary={summaries[g.id]}
-                detail={`${g.memberIds.length} membre${g.memberIds.length > 1 ? 's' : ''} · Ta part ${g.members[user.uid]?.share ?? 0} %`}
+                detail={`${membersLabel(g)} · Ta part ${g.members[user.uid]?.share ?? 0} %`}
               />
             ))}
             {shown.length === 0 && <p className="col-span-full py-8 text-center text-muted-foreground">Aucun groupe ne correspond.</p>}
@@ -170,12 +171,12 @@ function MobileRow({ group: g, index, summary, me }: { group: Group; index: numb
   const money = (n: number) => formatMoney(n, g.currency)
   const mine = summary.transfers.filter((t) => t.from === me)
   const theirs = summary.transfers.filter((t) => t.to === me)
-  const members = `${g.memberIds.length} membre${g.memberIds.length > 1 ? 's' : ''}`
+  const members = membersLabel(g)
 
   return (
     <li className="flex flex-col gap-3 p-4">
       <Link to={`/g/${g.id}`} className="flex items-center gap-3">
-        <GroupTile index={index} />
+        <GroupIcon index={index} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[15px] font-bold">{g.name}</span>
           <span className="truncate text-xs text-muted-foreground">
@@ -190,7 +191,8 @@ function MobileRow({ group: g, index, summary, me }: { group: Group; index: numb
         </span>
         {theirs.length > 0 && (
           <Button
-            className="h-7 rounded-full bg-primary/10 px-3.5 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
+            variant="secondary"
+            size="pill"
             onClick={() => remind(g.name, bal)}
           >
             Relancer
@@ -198,7 +200,7 @@ function MobileRow({ group: g, index, summary, me }: { group: Group; index: numb
         )}
         {mine.length > 0 && (
           <Button
-            className="h-7 rounded-full bg-negative px-3.5 text-xs font-semibold text-white hover:bg-negative/90"
+            size="pill"
             onClick={() =>
               confirm(`Enregistrer le remboursement de ${money(-bal)}?`) &&
               recordTransfers(mine.map((t) => ({ ...t, groupId: g.id })), me)

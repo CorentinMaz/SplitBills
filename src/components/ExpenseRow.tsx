@@ -3,7 +3,7 @@ import { useOpenExpense } from '@/components/ExpenseDialog'
 import { Button } from '@/components/ui/button'
 import { categoryOf, TINTS } from '@/lib/categories'
 import { relativeDay } from '@/lib/dates'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, round2 } from '@/lib/money'
 import { myShareOf } from '@/lib/stats'
 import { cn } from '@/lib/utils'
 import type { Entry } from '@/types'
@@ -59,6 +59,8 @@ export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, gr
   const cat = categoryOf(e.category)
   const paidByMe = e.paidBy === me
   const mine = myShareOf(e, me)
+  const lent = round2(e.amount - mine)
+  const owedBack = paidByMe && lent > 0.005
 
   return (
     <li>
@@ -81,8 +83,8 @@ export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, gr
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end text-right">
-          <strong className={cn('text-sm whitespace-nowrap', paidByMe && 'text-positive')}>
-            {paidByMe ? `+ ${money(e.amount - mine)}` : money(mine)}
+          <strong className={cn('text-sm whitespace-nowrap', owedBack && 'text-positive')}>
+            {owedBack ? `+ ${money(lent)}` : money(mine)}
           </strong>
           <span className="text-[11px] whitespace-nowrap text-muted-foreground">sur {money(e.amount)}</span>
         </span>

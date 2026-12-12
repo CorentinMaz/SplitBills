@@ -131,9 +131,6 @@ function memberTotals(group: Group, entries: Entry[]) {
   )
 }
 
-const heroPill =
-  'shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-teal-800 shadow-sm transition hover:bg-teal-50 active:scale-95'
-
 function MobileGroup({ group, entries, period }: { group: Group; entries: Entry[]; period: Period }) {
   const data = useGroupData(group, entries, period)
   const { me, summary, invite } = data
@@ -190,25 +187,25 @@ function MobileGroup({ group, entries, period }: { group: Group; entries: Entry[
             </span>
           </span>
           {owedToMe.length > 0 && (
-            <button
-              type="button"
-              className={heroPill}
+            <Button
+              variant="inverse"
+              size="pill"
               onClick={() => remind(owedToMe.map((t) => data.name(t.from)).join(', '), mine)}
             >
               Relancer
-            </button>
+            </Button>
           )}
           {iOwe.length > 0 && (
-            <button
-              type="button"
-              className={heroPill}
+            <Button
+              variant="inverse"
+              size="pill"
               onClick={() =>
                 confirm(`Enregistrer que tu as remboursé ${money(-mine)}?`) &&
                 recordTransfers(iOwe.map((t) => ({ ...t, groupId: group.id })), me)
               }
             >
               Régler
-            </button>
+            </Button>
           )}
         </div>
       </section>

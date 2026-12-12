@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { GroupTile } from '@/components/GroupIcon'
+import GroupIcon from '@/components/GroupIcon'
 import { Money } from '@/components/Page'
 import { AvatarStack } from '@/components/UserAvatar'
 import { relativeDay } from '@/lib/dates'
+import { membersLabel } from '@/lib/names'
 import type { groupSummary } from '@/lib/stats'
 import type { Group } from '@/types'
 
@@ -19,7 +20,7 @@ type Props = {
 /** A group as a card: tile and members, name, then your balance. The whole card opens the group. */
 export default function GroupCard({ group, summary, index, detail }: Props) {
   const bal = summary.balance
-  const members = `${group.memberIds.length} membre${group.memberIds.length > 1 ? 's' : ''}`
+  const members = membersLabel(group)
   const line = detail ?? (summary.latest ? `${members} · ${relativeDay(summary.latest.date)}` : members)
 
   return (
@@ -28,7 +29,7 @@ export default function GroupCard({ group, summary, index, detail }: Props) {
       className="group/card flex flex-col gap-4 rounded-3xl border border-border/70 bg-card p-5 transition-colors hover:border-primary/30"
     >
       <div className="flex items-start justify-between gap-3">
-        <GroupTile index={index} />
+        <GroupIcon index={index} />
         <AvatarStack
           people={group.memberIds.map((id) => ({ id, name: group.members[id]?.name }))}
           max={3}

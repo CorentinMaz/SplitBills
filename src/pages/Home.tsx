@@ -88,25 +88,22 @@ function owing(people: PersonBalance[]) {
   return {
     owedBy,
     owedTo,
-    owed: round2(owedBy.reduce((s, p) => s + p.amount, 0)),
-    owe: round2(-owedTo.reduce((s, p) => s + p.amount, 0)),
+    owedToMe: round2(owedBy.reduce((s, p) => s + p.amount, 0)),
+    iOwe: round2(-owedTo.reduce((s, p) => s + p.amount, 0)),
   }
 }
 
-/** Records that you paid back everyone in `list`, once confirmed. */
-function settle(list: PersonBalance[], me: string, text: string) {
-  const ok = confirm(text)
+/** Records that you paid back everyone in `list`, once you confirm the amount that will be recorded. */
+function settle(list: PersonBalance[], me: string) {
+  const transfers = list.flatMap((p) => p.transfers.filter((t) => t.from === me))
+  const total = round2(transfers.reduce((s, t) => s + t.amount, 0))
+  const to = list.length === 1 ? ` à ${list[0].name}` : ''
+  const ok = confirm(`Enregistrer que tu as remboursé ${formatMoney(total)}${to}?`)
 
   if (ok) {
-    recordTransfers(
-      list.flatMap((p) => p.transfers.filter((t) => t.from === me)),
-      me,
-    )
+    recordTransfers(transfers, me)
   }
 }
-
-const softPill = 'h-8 rounded-full bg-secondary px-3.5 text-xs font-semibold text-secondary-foreground hover:bg-secondary/70'
-const solidPill = 'h-8 rounded-full px-3.5 text-xs font-semibold'
 
 function SectionTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -137,14 +134,11 @@ function PersonRow({ person: p, me }: { person: PersonBalance; me: string }) {
         </span>
       </span>
       {p.amount > 0 ? (
-        <Button className={softPill} onClick={() => remind(p.name, p.amount)}>
+        <Button variant="secondary" size="pill" onClick={() => remind(p.name, p.amount)}>
           Relancer
         </Button>
       ) : (
-        <Button
-          className={solidPill}
-          onClick={() => settle([p], me, `Enregistrer que tu as remboursé ${formatMoney(-p.amount)} à ${p.name}?`)}
-        >
+        <Button size="pill" onClick={() => settle([p], me)}>
           Régler
         </Button>
       )}
@@ -206,7 +200,7 @@ function MobileHome({
   picker: Picker
 }) {
   const user = useUser()
-  const { owedBy, owedTo, owed, owe } = owing(people)
+  const { owedBy, owedTo, owedToMe, iOwe } = owing(people)
 
   return (
     <Page className="gap-6 md:hidden">
@@ -229,30 +223,22 @@ function MobileHome({
           <div className="flex items-center gap-4">
             <span className="flex flex-col">
               <span className="text-[11px] text-teal-100/80">On te doit</span>
-              <span className="text-xs font-bold">{formatMoney(owed)}</span>
+              <span className="text-xs font-bold">{formatMoney(owedToMe)}</span>
             </span>
             <span className="h-6 w-px bg-white/20" />
             <span className="flex flex-col">
               <span className="text-[11px] text-teal-100/80">Tu dois</span>
-              <span className="text-xs font-bold text-amber-200">{formatMoney(owe)}</span>
+              <span className="text-xs font-bold text-amber-200">{formatMoney(iOwe)}</span>
             </span>
           </div>
-          {owe > 0 ? (
+          {(iOwe > 0 || owedToMe > 0) && (
             <Button
-              className="h-8 rounded-full bg-white px-3.5 text-xs font-bold text-teal-800 hover:bg-teal-50"
-              onClick={() => settle(owedTo, user.uid, `Enregistrer le remboursement de ${formatMoney(owe)}?`)}
+              variant="inverse"
+              size="pill"
+              onClick={() => (iOwe > 0 ? settle(owedTo, user.uid) : remind(owedBy.map((p) => p.name).join(', '), owedToMe))}
             >
-              Tout régler
+              {iOwe > 0 ? 'Tout régler' : 'Relancer'}
             </Button>
-          ) : (
-            owed > 0 && (
-              <Button
-                className="h-8 rounded-full bg-white px-3.5 text-xs font-bold text-teal-800 hover:bg-teal-50"
-                onClick={() => remind(owedBy.map((p) => p.name).join(', '), owed)}
-              >
-                Relancer
-              </Button>
-            )
           )}
         </div>
       </section>
@@ -296,7 +282,7 @@ function MobileHome({
         <SectionTitle title={picker.isCurrent ? 'Dépenses récentes' : `Dépenses de ${monthName(picker.month, false)}`}>
           <SeeAll to={historyLink(picker)} />
         </SectionTitle>
-        <RecentList groups={groups} recent={recent} showGroup={false} />
+        <RecentList groups={groups} recent={recent} showGroup={groups.length > 1 && !filter} />
       </section>
     </Page>
   )
@@ -322,7 +308,7 @@ function DesktopHome({
   picker: Picker
 }) {
   const user = useUser()
-  const { owedBy, owedTo, owed, owe } = owing(people)
+  const { owedBy, owedTo, owedToMe, iOwe } = owing(people)
   const categories = byCategory(monthExpenses)
   const monthTotal = categories.reduce((s, c) => s + c.amount, 0)
   const firstName = displayName(user).split(' ')[0]
@@ -349,9 +335,9 @@ function DesktopHome({
         <div className={cn(card, 'flex flex-col justify-between gap-4')}>
           <span className="text-sm text-muted-foreground">On te doit</span>
           <span className="flex items-end justify-between gap-3">
-            <span className="text-[34px] leading-none font-bold tracking-tight text-positive">{formatMoney(owed)}</span>
-            {owed > 0 && (
-              <Button className={softPill} onClick={() => remind(owedBy.map((p) => p.name).join(', '), owed)}>
+            <span className="text-[34px] leading-none font-bold tracking-tight text-positive">{formatMoney(owedToMe)}</span>
+            {owedToMe > 0 && (
+              <Button variant="secondary" size="pill" onClick={() => remind(owedBy.map((p) => p.name).join(', '), owedToMe)}>
                 Relancer
               </Button>
             )}
@@ -360,12 +346,9 @@ function DesktopHome({
         <div className={cn(card, 'flex flex-col justify-between gap-4')}>
           <span className="text-sm text-muted-foreground">Tu dois</span>
           <span className="flex items-end justify-between gap-3">
-            <span className="text-[34px] leading-none font-bold tracking-tight text-negative">{formatMoney(owe)}</span>
-            {owe > 0 && (
-              <Button
-                className={solidPill}
-                onClick={() => settle(owedTo, user.uid, `Enregistrer le remboursement de ${formatMoney(owe)}?`)}
-              >
+            <span className="text-[34px] leading-none font-bold tracking-tight text-negative">{formatMoney(iOwe)}</span>
+            {iOwe > 0 && (
+              <Button size="pill" onClick={() => settle(owedTo, user.uid)}>
                 Régler
               </Button>
             )}
@@ -377,7 +360,7 @@ function DesktopHome({
         <div className="flex min-w-0 flex-col gap-6">
           <section className="flex flex-col gap-3">
             <SectionTitle title="Groupes actifs">
-              <Button asChild variant="outline" className="h-8 rounded-full bg-card px-3.5 text-xs font-semibold text-primary">
+              <Button asChild variant="outline" size="pill" className="bg-card text-primary">
                 <Link to="/groups">
                   <Plus /> Nouveau groupe
                 </Link>
@@ -420,7 +403,7 @@ function DesktopHome({
 
           <section className={cn(card, 'flex flex-col gap-4')}>
             <h2 className="flex items-baseline justify-between gap-3 text-base font-bold">
-              Dépenses du mois
+              {picker.isCurrent ? 'Dépenses du mois' : `Dépenses de ${monthName(picker.month, false)}`}
               <span>{formatMoney(monthTotal)}</span>
             </h2>
             <div className="flex justify-center py-2">

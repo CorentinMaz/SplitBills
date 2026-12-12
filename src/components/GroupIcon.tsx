@@ -2,26 +2,23 @@ import { Users } from 'lucide-react'
 import { TINTS } from '@/lib/categories'
 import { cn } from '@/lib/utils'
 
-/** Soft tints cycled across groups, for their icon tiles. */
 const GROUP_TINTS = [TINTS.teal, TINTS.blue, TINTS.violet, TINTS.orange, TINTS.pink, TINTS.indigo]
 
-export function groupTint(index: number) {
-  return GROUP_TINTS[index % GROUP_TINTS.length]
-}
+/** Square with the group icon: brand gradient by default, the group's soft tint when given its place in the list. */
+export default function GroupIcon({ index, className }: { index?: number; className?: string }) {
+  const tinted = index !== undefined
 
-/** Small tinted square with the group icon, as in the group lists. */
-export function GroupTile({ index, className }: { index: number; className?: string }) {
   return (
-    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl [&_svg]:size-5', groupTint(index), className)}>
+    <span
+      className={cn(
+        'grid shrink-0 place-items-center',
+        tinted
+          ? cn('size-10 rounded-xl [&_svg]:size-5', GROUP_TINTS[index % GROUP_TINTS.length])
+          : 'size-12 rounded-2xl bg-brand text-white shadow-md [&_svg]:size-6',
+        className,
+      )}
+    >
       <Users />
-    </span>
-  )
-}
-
-export default function GroupIcon({ className }: { className?: string }) {
-  return (
-    <span className={cn('grid size-12 shrink-0 place-items-center rounded-2xl bg-brand text-white shadow-md', className)}>
-      <Users className="size-6" />
     </span>
   )
 }
