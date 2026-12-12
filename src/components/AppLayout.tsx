@@ -29,7 +29,7 @@ const TABS: { to: string; icon: LucideIcon; label: string }[] = [
   { to: '/', icon: Home, label: 'Accueil' },
   { to: '/groups', icon: Users, label: 'Groupes' },
   { to: '/history', icon: History, label: 'Historique' },
-  { to: '/stats', icon: ChartColumn, label: 'Suivi' },
+  { to: '/stats', icon: ChartColumn, label: 'Statistiques' },
   { to: '/profile', icon: User, label: 'Profil' },
 ]
 
@@ -41,7 +41,7 @@ function useActiveTab() {
 
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span className={cn('grid size-10 place-items-center rounded-xl bg-brand text-white shadow-md', className)}>
+    <span className={cn('grid size-10 place-items-center rounded-full bg-primary text-primary-foreground', className)}>
       <Wallet className="size-5" />
     </span>
   )
@@ -64,7 +64,7 @@ function AppSidebar() {
             <span className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">Dépenses partagées</span>
           </span>
         </Link>
-        <Button variant="brand"
+        <Button
           className="h-12 rounded-full text-base"
           onClick={() => openExpense({ groupId })}
         >
@@ -128,11 +128,11 @@ function MobileNav() {
         to={t.to}
         aria-label={t.label}
         className={cn(
-          'flex h-11 items-center gap-2 rounded-full px-3 text-[13px] font-bold text-slate-400 transition-all hover:text-white',
-          on && 'bg-teal-400 px-4 text-teal-950',
+          'flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-gray-400 transition-colors hover:text-white',
+          on && 'bg-[#00c5a7] px-3.5 text-[#0f3833] hover:text-[#0f3833]',
         )}
       >
-        <t.icon className="size-5" strokeWidth={on ? 2.5 : 2} />
+        <t.icon className={on ? 'size-4' : 'size-5'} strokeWidth={on ? 2.5 : 2} />
         {on && <span>{t.label}</span>}
       </Link>
     )
@@ -140,16 +140,16 @@ function MobileNav() {
   return (
     <nav
       aria-label="Navigation"
-      className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-30 flex h-16 w-[calc(100%-40px)] max-w-[520px] -translate-x-1/2 items-center justify-around rounded-full bg-slate-900/95 px-2.5 shadow-2xl backdrop-blur-xl md:hidden"
+      className="fixed bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 z-30 flex h-14 w-[calc(100%-40px)] max-w-[400px] -translate-x-1/2 items-center justify-between rounded-full border border-white/5 bg-[#141b2b] px-3.5 shadow-2xl shadow-slate-900/50 md:hidden"
     >
       {MOBILE_TABS.slice(0, 2).map(tab)}
       <button
         type="button"
         aria-label="Ajouter une dépense"
         onClick={() => openExpense({ groupId })}
-        className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 transition hover:scale-105"
+        className="-my-5 grid size-14 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl shadow-teal-900/60 ring-4 ring-[#141b2b] transition active:scale-95"
       >
-        <Plus className="size-6" strokeWidth={2.5} />
+        <Plus className="size-7" strokeWidth={2.5} />
       </button>
       {MOBILE_TABS.slice(2).map(tab)}
     </nav>

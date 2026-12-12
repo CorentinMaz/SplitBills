@@ -1,15 +1,16 @@
-import { ArrowDown, ArrowUp, Banknote, ChevronLeft, ChevronRight, Download, History as HistoryIcon, Plus, Search, TrendingUp, Wallet, X } from 'lucide-react'
+import { Banknote, ChevronLeft, ChevronRight, Download, History as HistoryIcon, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { displayName, useUser } from '@/auth'
+import { useUser } from '@/auth'
 import { useOpenExpense } from '@/components/ExpenseDialog'
 import ExpenseRow from '@/components/ExpenseRow'
+import IconTile from '@/components/IconTile'
+import MonthHeader from '@/components/MonthHeader'
 import MonthsPicker from '@/components/MonthsPicker'
-import { Eyebrow, Loading, Money, Page, StatCard } from '@/components/Page'
+import { HeroCard, HeroFigures, Loading, Money, Page, RowList, StatCard } from '@/components/Page'
 import UserAvatar from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -17,7 +18,7 @@ import { useAllEntries } from '@/data/entries'
 import { useGroups } from '@/data/groups'
 import { computeBalances } from '@/lib/balance'
 import { CATEGORIES, categoryOf, TINTS } from '@/lib/categories'
-import { currentMonthName, inMonths, monthName, monthRange, periodLabel } from '@/lib/dates'
+import { currentMonthName, inMonths, monthRange, periodLabel } from '@/lib/dates'
 import { formatMoney, round2, today } from '@/lib/money'
 import { nameIn } from '@/lib/names'
 import { myShareOf } from '@/lib/stats'
@@ -38,7 +39,6 @@ export default function History() {
   const [groupFilter, setGroupFilter] = useState('all')
   // ?month=2026-09,2026-10 comes from the stats page; none means every month.
   const [months, setMonths] = useState(() => params.get('month')?.split(',').filter(Boolean) ?? [])
-  const [payer, setPayer] = useState('all')
   const [page, setPage] = useState(0)
 
   if (!groups || (groups.length > 0 && !byGroup)) return <Loading />
@@ -49,7 +49,6 @@ export default function History() {
   const cardLabel = months.length ? periodLabel(months) : currentMonthName()
   let monthSpent = 0
   let monthMine = 0
-  let monthCount = 0
   let owed = 0
   let owe = 0
   for (const g of groups) {
@@ -59,7 +58,6 @@ export default function History() {
       monthSpent += e.amount
       const mine = myShareOf(e, user.uid)
       monthMine += mine
-      if (mine > 0) monthCount++
     }
     const b = computeBalances(g.memberIds, entries)[user.uid] ?? 0
     if (b > 0) owed += b
@@ -77,8 +75,6 @@ export default function History() {
     if (q && !(entry.kind === 'expense' && entry.title.toLowerCase().includes(q))) return false
     if (groupFilter !== 'all' && group.id !== groupFilter) return false
     if (!inMonths(entry.date, months)) return false
-    if (payer === 'me' && entry.paidBy !== user.uid) return false
-    if (payer === 'others' && entry.paidBy === user.uid) return false
     return true
   }
   const filtered = all.filter(matches)
@@ -89,8 +85,6 @@ export default function History() {
   // Refunds move money between people: they aren't spending, so totals leave them out.
   const spentOf = (items: typeof filtered) =>
     round2(items.reduce((s, { entry }) => s + (entry.kind === 'expense' ? entry.amount : 0), 0))
-  const mineOf = (items: typeof filtered) =>
-    round2(items.reduce((s, { entry }) => s + (entry.kind === 'expense' ? myShareOf(entry, user.uid) : 0), 0))
 
   const byMonth: { month: string; items: typeof filtered }[] = []
   for (const item of filtered) {
@@ -117,67 +111,46 @@ export default function History() {
     <Page>
       {/* ---------- Phone ---------- */}
       <div className="flex flex-col gap-5 md:hidden">
-        <div className="flex items-center gap-3 pt-2">
-          <UserAvatar id={user.uid} name={displayName(user)} />
-          <h1 className="text-[28px] font-bold tracking-tight text-primary">Historique</h1>
-        </div>
+        <header className="flex flex-col pt-6">
+          <h1 className="text-2xl font-extrabold tracking-tight">Historique</h1>
+          <span className="text-xs font-medium text-muted-foreground">
+            {filtered.length} opération{filtered.length > 1 ? 's' : ''}
+          </span>
+        </header>
+
+        <HeroCard
+          label={months.length ? `Dépensé sur ${cardLabel}` : `Dépensé en ${cardLabel}`}
+          value={formatMoney(monthSpent)}
+        >
+          <HeroFigures
+            figures={[
+              { label: 'Ta part', value: formatMoney(monthMine) },
+              { label: 'Solde net', value: <Money value={round2(owed - owe)} /> },
+            ]}
+          />
+        </HeroCard>
+
         {searchChip}
-        <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
+        <div className="no-scrollbar -mx-5 -my-1 flex gap-2 overflow-x-auto px-5">
           {chips.map((c) => (
             <Button
               key={c.id}
-              variant={category === c.id ? 'default' : 'secondary'}
-              className={cn('shrink-0 rounded-full px-4', category !== c.id && 'bg-muted text-muted-foreground')}
-              onClick={() => setCategory(c.id)}
+              size="pill"
+              variant={category === c.id ? 'default' : 'outline'}
+              className={cn('font-medium', category !== c.id && 'bg-card text-muted-foreground')}
+              onClick={() => reset(setCategory)(c.id)}
             >
               <c.icon /> {c.label}
             </Button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="row-span-2 flex flex-col justify-between gap-2.5 rounded-xl bg-gradient-to-br from-teal-50 to-teal-200 p-5 text-teal-900 dark:from-teal-900/40 dark:to-teal-700/40 dark:text-teal-100">
-            <span className="text-sm">{months.length ? 'Sur la période' : 'Ce mois-ci'}</span>
-            <strong className="text-3xl tracking-tight">{formatMoney(monthSpent)}</strong>
-            <span className="text-sm">
-              Total dépensé {months.length ? '' : 'en '}
-              {cardLabel}
-            </span>
-          </div>
-          {[
-            { label: 'Tu dois', value: owe, icon: ArrowDown, tint: TINTS.orange },
-            { label: 'On te doit', value: owed, icon: ArrowUp, tint: TINTS.green },
-          ].map((s) => (
-            <Card key={s.label} className="flex-row items-center gap-3 border-0 p-3.5 shadow-soft">
-              <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', s.tint)}>
-                <s.icon className="size-5" />
-              </span>
-              <span className="flex flex-col">
-                <strong>{formatMoney(round2(s.value))}</strong>
-                <span className="text-sm text-muted-foreground">{s.label}</span>
-              </span>
-            </Card>
-          ))}
-        </div>
         <MonthsPicker value={months} onChange={reset(setMonths)} months={available} allowAll className="self-start" />
-        {byMonth.length > 1 && (
-          <div className="flex items-center justify-between rounded-xl bg-muted/70 p-4">
-            <span className="flex flex-col">
-              <span className="font-semibold first-letter:uppercase">Total {periodLabel(months)}</span>
-              <span className="text-xs text-muted-foreground">Ta part {formatMoney(mineOf(filtered))}</span>
-            </span>
-            <strong className="text-xl">{formatMoney(spentOf(filtered))}</strong>
-          </div>
-        )}
+
         {byMonth.length === 0 && <p className="py-8 text-center text-muted-foreground">Rien à afficher.</p>}
         {byMonth.map((m) => (
-          <section key={m.month} className="flex flex-col gap-3">
-            <h2 className="flex items-baseline justify-between gap-3">
-              <span className="text-lg font-semibold first-letter:uppercase">{monthName(m.month)}</span>
-              <span className="text-sm text-muted-foreground">
-                Total <strong className="text-base text-foreground">{formatMoney(spentOf(m.items))}</strong>
-              </span>
-            </h2>
-            <ul className="flex flex-col gap-3">
+          <section key={m.month} className="flex flex-col gap-2.5">
+<MonthHeader month={m.month} total={spentOf(m.items)} />
+            <RowList>
               {m.items.map(({ entry, group }) => (
                 <ExpenseRow
                   key={entry.id}
@@ -189,102 +162,70 @@ export default function History() {
                   groupName={groups.length > 1 ? group.name : undefined}
                 />
               ))}
-            </ul>
+            </RowList>
           </section>
         ))}
       </div>
 
       {/* ---------- Desktop ---------- */}
       <div className="hidden flex-col gap-6 md:flex">
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <Eyebrow>Transactions · vue globale</Eyebrow>
-            <h1 className="text-[34px] font-bold tracking-tight">Historique des dépenses</h1>
-            <p className="text-muted-foreground">Retrouve et filtre toutes tes dépenses à travers tes groupes.</p>
-          </div>
-          <Button variant="brand" className="h-11 rounded-full px-6" onClick={() => openExpense()}>
-            <Plus /> Nouvelle dépense
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-3xl font-extrabold tracking-tight">Historique des dépenses</h1>
+          <Button
+            variant="outline"
+            size="pill"
+            className="bg-card"
+            disabled={filtered.length === 0}
+            onClick={() => downloadCsv(filtered, user.uid)}
+          >
+            <Download /> Exporter
           </Button>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            label={`Volume ${cardLabel}`}
-            value={formatMoney(monthSpent)}
-            hint="Total des dépenses engagées"
-            icon={Banknote}
-            tint={TINTS.blue}
+        <div className="grid gap-5 md:grid-cols-3">
+          <StatCard label={`Volume ${cardLabel}`} value={formatMoney(monthSpent)} />
+          <StatCard label="Ta part nette" value={<span className="text-primary">{formatMoney(monthMine)}</span>} />
+          <StatCard label="Solde net" value={<Money value={round2(owed - owe)} />} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-56 flex-1">
+            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={params.get('q') ?? ''}
+              onChange={(e) => {
+                setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })
+                setPage(0)
+              }}
+              placeholder="Rechercher une dépense…"
+              className="h-10 rounded-full bg-card pl-10"
+            />
+          </div>
+          <MonthsPicker value={months} onChange={reset(setMonths)} months={available} allowAll />
+          <FilterSelect
+            value={groupFilter}
+            onChange={reset(setGroupFilter)}
+            options={[['all', 'Tous les groupes'], ...groups.map((g) => [g.id, g.name] as [string, string])]}
           />
-          <StatCard
-            label="Ta part nette"
-            value={<span className="text-primary">{formatMoney(monthMine)}</span>}
-            hint={`${monthCount} dépense${monthCount > 1 ? 's' : ''} concernée${monthCount > 1 ? 's' : ''}`}
-            icon={Wallet}
-            tint={TINTS.teal}
-          />
-          <StatCard
-            label="Solde à équilibrer"
-            value={<Money value={round2(owed - owe)} />}
-            hint={owed - owe > 0 ? 'On te doit globalement' : owed - owe < 0 ? 'Tu dois globalement' : 'Tout est réglé'}
-            icon={TrendingUp}
-            tint={TINTS.violet}
+          <FilterSelect
+            value={category}
+            onChange={reset(setCategory)}
+            options={[['all', 'Catégories'], ...CATEGORIES.map((c) => [c.id, c.label] as [string, string])]}
           />
         </div>
 
-        <Card className="gap-4 border-0 p-5 shadow-soft">
-          <div className="flex flex-wrap gap-3">
-            <div className="relative w-full max-w-xs">
-              <Search className="absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={params.get('q') ?? ''}
-                onChange={(e) => {
-                  setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })
-                  setPage(0)
-                }}
-                placeholder="Rechercher une dépense…"
-                className="h-11 rounded-full border-0 bg-muted pl-11"
-              />
-            </div>
-            <MonthsPicker value={months} onChange={reset(setMonths)} months={available} allowAll className="h-11" />
-            <FilterSelect value={groupFilter} onChange={reset(setGroupFilter)} options={[['all', 'Tous les groupes'], ...groups.map((g) => [g.id, g.name] as [string, string])]} />
-            <FilterSelect value={category} onChange={reset(setCategory)} options={[['all', 'Toutes les catégories'], ...CATEGORIES.map((c) => [c.id, c.label] as [string, string])]} />
-            <FilterSelect value={payer} onChange={reset(setPayer)} options={[['all', 'Payé par : tous'], ['me', 'Payé par : moi'], ['others', 'Payé par : les autres']]} />
-            <Button
-              variant="outline"
-              className="ml-auto h-11 rounded-full bg-card px-5"
-              disabled={filtered.length === 0}
-              onClick={() => downloadCsv(filtered, user.uid)}
-            >
-              <Download /> Exporter (CSV)
-            </Button>
-          </div>
-          <span className="flex flex-wrap items-baseline justify-between gap-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">
-            {filtered.length} résultat{filtered.length > 1 ? 's' : ''}
-            <span>
-              Total <span className="text-base text-foreground normal-case">{formatMoney(spentOf(filtered))}</span>
-              {' · '}Ta part <span className="text-base text-primary normal-case">{formatMoney(mineOf(filtered))}</span>
-            </span>
-          </span>
-          {byMonth.length > 1 && (
-            <div className="flex flex-wrap gap-2">
-              {byMonth.map((m) => (
-                <Badge key={m.month} variant="secondary" className="h-8 gap-1.5 rounded-full bg-muted px-3 text-sm text-foreground">
-                  <span className="first-letter:uppercase">{monthName(m.month)}</span>
-                  <strong>{formatMoney(spentOf(m.items))}</strong>
-                </Badge>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card className="gap-0 overflow-hidden border-0 py-0 shadow-soft">
+        <div className="overflow-hidden rounded-3xl border border-border/70 bg-card">
           <Table>
-            <TableHeader className="bg-muted/60">
+            <TableHeader>
               <TableRow className="hover:bg-transparent">
                 {['Date', 'Dépense & catégorie', 'Groupe', 'Payé par', 'Ta part / total'].map((h, i) => (
                   <TableHead
                     key={h}
-                    className={cn('h-12 text-xs font-bold tracking-wider uppercase', i === 0 && 'pl-6', i === 4 && 'pr-6 text-right')}
+                    className={cn(
+                      'h-14 text-[11px] font-bold tracking-wider text-muted-foreground uppercase',
+                      i === 0 && 'pl-6',
+                      i === 4 && 'pr-6 text-right',
+                    )}
                   >
                     {h}
                   </TableHead>
@@ -303,41 +244,43 @@ export default function History() {
                 const isExpense = e.kind === 'expense'
                 const cat = isExpense ? categoryOf(e.category) : null
                 const name = nameIn(group, user.uid)
+
                 return (
                   <TableRow
                     key={e.id}
-                    className={cn(isExpense && 'cursor-pointer')}
+                    className={cn('border-border/70', isExpense && 'cursor-pointer')}
                     onClick={() => isExpense && openExpense({ groupId: group.id, expense: e })}
                   >
-                    <TableCell className="py-4 pl-6 font-semibold whitespace-nowrap">
+                    <TableCell className="py-5 pl-6 text-sm font-medium whitespace-nowrap">
                       {dayFmt.format(new Date(e.date + 'T12:00'))}
                     </TableCell>
                     <TableCell>
                       <span className="flex items-center gap-3">
-                        <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', cat?.tint ?? TINTS.green)}>
-                          {cat ? <cat.icon className="size-4.5" /> : <Banknote className="size-4.5" />}
-                        </span>
+                        <IconTile icon={cat?.icon ?? Banknote} tint={cat?.tint ?? TINTS.green} />
                         <span className="flex flex-col">
                           <span className="font-semibold">{isExpense ? e.title : `${name(e.paidBy)} → ${name(e.to)}`}</span>
-                          <span className="text-[11px] font-bold tracking-wider text-primary uppercase" style={cat ? { color: cat.color } : undefined}>
+                          <span
+                            className="text-[11px] font-bold tracking-wider text-primary uppercase"
+                            style={cat ? { color: cat.color } : undefined}
+                          >
                             {cat?.label ?? 'Remboursement'}
                           </span>
                         </span>
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="rounded-full bg-muted text-foreground">
+                      <Badge variant="secondary" className="rounded-full bg-muted font-normal text-foreground">
                         {group.name}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <span className="flex items-center gap-2.5">
-                        <UserAvatar id={e.paidBy} name={group.members[e.paidBy]?.name} className="size-8 text-[11px]" />
-                        <span className="flex flex-col items-start">
+                        <UserAvatar id={e.paidBy} name={group.members[e.paidBy]?.name} className="size-7 text-[10px]" />
+                        <span className="flex flex-col items-start text-sm">
                           {name(e.paidBy)}
                           {isExpense &&
                             (e.paidBy === user.uid ? (
-                              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-secondary-foreground">
                                 Payé par toi
                               </span>
                             ) : (
@@ -366,33 +309,47 @@ export default function History() {
               })}
             </TableBody>
           </Table>
-          <div className="flex items-center justify-between border-t bg-muted/40 px-6 py-3.5 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between border-t border-border/70 px-6 py-3.5 text-sm text-muted-foreground">
             <span>
               {filtered.length === 0
                 ? 'Aucun résultat'
                 : `Affichage de ${current * PAGE_SIZE + 1}–${Math.min((current + 1) * PAGE_SIZE, filtered.length)} sur ${filtered.length}`}
             </span>
             <span className="flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="rounded-full" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Page précédente">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-full"
+                disabled={current === 0}
+                onClick={() => setPage(current - 1)}
+                aria-label="Page précédente"
+              >
                 <ChevronLeft />
               </Button>
               {Array.from({ length: pages }, (_, i) => (
                 <Button
                   key={i}
                   variant={i === current ? 'default' : 'ghost'}
-                  size="icon"
+                  size="icon-sm"
                   className="rounded-full"
                   onClick={() => setPage(i)}
                 >
                   {i + 1}
                 </Button>
               ))}
-              <Button variant="ghost" size="icon" className="rounded-full" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Page suivante">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-full"
+                disabled={current >= pages - 1}
+                onClick={() => setPage(current + 1)}
+                aria-label="Page suivante"
+              >
                 <ChevronRight />
               </Button>
             </span>
           </div>
-        </Card>
+        </div>
       </div>
     </Page>
   )
@@ -401,7 +358,9 @@ export default function History() {
 function FilterSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className={cn('!h-11 rounded-full border-0 bg-muted px-4 font-medium', value !== 'all' && 'bg-secondary text-secondary-foreground')}>
+      <SelectTrigger
+        className={cn('!h-10 rounded-full bg-card px-4 font-medium', value !== 'all' && 'border-primary/40 bg-secondary text-secondary-foreground')}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

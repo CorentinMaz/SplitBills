@@ -4,20 +4,18 @@ import {
   ChartPie,
   Check,
   CheckCheck,
-  ChevronDown,
   ChevronRight,
   CircleCheck,
+  Ellipsis,
   Pencil,
   Plus,
   ReceiptText,
   Scale,
-  Send,
   Settings,
   Share2,
   Sparkles,
   UserPlus,
   Users,
-  Wallet,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
@@ -27,8 +25,9 @@ import EntryRowWide from '@/components/EntryRowWide'
 import { useOpenExpense } from '@/components/ExpenseDialog'
 import ExpenseRow from '@/components/ExpenseRow'
 import GroupIcon from '@/components/GroupIcon'
+import MonthHeader from '@/components/MonthHeader'
 import MonthsPicker from '@/components/MonthsPicker'
-import { Loading, Money, Page } from '@/components/Page'
+import { HeroCard, Loading, Money, Page, RowList } from '@/components/Page'
 import PageHeader from '@/components/PageHeader'
 import UserAvatar, { AvatarStack } from '@/components/UserAvatar'
 import { Badge } from '@/components/ui/badge'
@@ -36,11 +35,12 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { deleteEntry, useEntries } from '@/data/entries'
 import { useGroup } from '@/data/groups'
 import { CATEGORIES, categoryOf } from '@/lib/categories'
-import { inMonths, monthName, monthRange, relativeDay } from '@/lib/dates'
+import { inMonths, monthRange, relativeDay } from '@/lib/dates'
 import { shareInvite } from '@/lib/invite'
 import { formatMoney, round2, today } from '@/lib/money'
 import { nameIn } from '@/lib/names'
@@ -107,17 +107,6 @@ function useGroupData(group: Group, entries: Entry[], { months }: Period) {
   return { me, summary, shown, expenses, spent, available, settleAll, invite, name: nameIn(group, me) }
 }
 
-function MonthHeader({ month, total, currency }: { month: string; total: number; currency: string }) {
-  return (
-    <h2 className="flex items-baseline justify-between gap-3">
-      <span className="text-lg font-semibold first-letter:uppercase">{monthName(month)}</span>
-      <span className="text-sm text-muted-foreground">
-        Total <strong className="text-base text-foreground">{formatMoney(total, currency)}</strong>
-      </span>
-    </h2>
-  )
-}
-
 /** What each member paid and what was theirs, over every expense: the two sides of their balance. */
 function memberTotals(group: Group, entries: Entry[]) {
   const expenses = entries.filter((e): e is Expense => e.kind === 'expense')
@@ -145,90 +134,81 @@ function MobileGroup({ group, entries, period }: { group: Group; entries: Entry[
   return (
     <Page className="md:hidden">
       <PageHeader
+        title={group.name}
         back="/groups"
         actions={
-          <>
-            <Button size="icon" variant="secondary" className="rounded-full bg-card shadow-soft" aria-label="Inviter" onClick={invite}>
-              <Share2 />
-            </Button>
-            <Button asChild size="icon" variant="secondary" className="rounded-full bg-card text-foreground shadow-soft">
-              <Link to="settings" aria-label="Réglages">
-                <Settings />
-              </Link>
-            </Button>
-          </>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="rounded-full bg-card" aria-label="Plus d'actions">
+                <Ellipsis />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={invite}>
+                <Share2 /> Inviter
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="settings">
+                  <Settings /> Réglages
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         }
       />
 
-      <section className="flex flex-col gap-4 rounded-2xl bg-brand p-5 text-white shadow-xl shadow-teal-700/25">
-        <div className="flex items-center gap-3">
-          <h1 className="line-clamp-2 min-w-0 flex-1 text-2xl leading-8 font-bold tracking-tight">{group.name}</h1>
+      <HeroCard
+        label="Ton solde dans le groupe"
+        value={<Money value={mine} currency={group.currency} />}
+        aside={
           <AvatarStack
             people={group.memberIds.map((id) => ({ id, name: group.members[id]?.name }))}
             max={4}
             ring="ring-white/90"
-            className="size-8 text-[11px]"
+            className="size-7 text-[10px]"
           />
-        </div>
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/20 bg-white/10 p-4">
-          <span className="flex flex-col gap-1">
-            <span className="flex items-center gap-2 text-[11px] font-bold tracking-wider uppercase opacity-85">
-              Ton solde net
-              {Math.abs(mine) > 0.005 && (
-                <Badge className="rounded-full border-white/40 bg-white/15 text-[10px] tracking-normal text-white normal-case">
-                  {mine > 0 ? 'Créditeur' : 'Débiteur'}
-                </Badge>
-              )}
-            </span>
-            <span className="text-[28px] leading-8 font-bold tracking-tight [&_span]:text-white">
-              <Money value={mine} currency={group.currency} />
-            </span>
+        }
+      >
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-teal-50/80">
+            Total {money(summary.total)} · Ta part {money(totals[me]?.part ?? 0)}
           </span>
           {owedToMe.length > 0 && (
             <Button
-              className="rounded-full bg-white text-teal-800 hover:bg-white/90"
+              variant="inverse"
+              size="pill"
               onClick={() => remind(owedToMe.map((t) => data.name(t.from)).join(', '), mine)}
             >
-              <Send /> Relancer
+              Relancer
             </Button>
           )}
           {iOwe.length > 0 && (
             <Button
-              className="rounded-full bg-white text-teal-800 hover:bg-white/90"
+              variant="inverse"
+              size="pill"
               onClick={() =>
                 confirm(`Enregistrer que tu as remboursé ${money(-mine)}?`) &&
                 recordTransfers(iOwe.map((t) => ({ ...t, groupId: group.id })), me)
               }
             >
-              <Wallet /> Régler
+              Régler
             </Button>
           )}
         </div>
-        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] opacity-90">
-          <span>
-            Total : <strong>{money(summary.total)}</strong>
-          </span>
-          <span>
-            Avancé : <strong>{money(totals[me]?.paid ?? 0)}</strong>
-          </span>
-          <span>
-            Ta part : <strong>{money(totals[me]?.part ?? 0)}</strong>
-          </span>
-        </div>
-      </section>
+      </HeroCard>
 
       <PendingTransfers group={group} data={data} />
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="h-12 w-full rounded-xl">
-          <TabsTrigger value="expenses" className="rounded-lg">
-            <ReceiptText /> Dépenses ({summary.count})
+        <TabsList className="h-11 w-full rounded-2xl">
+          <TabsTrigger value="expenses" className="rounded-xl data-[state=active]:text-primary">
+            Dépenses
           </TabsTrigger>
-          <TabsTrigger value="members" className="rounded-lg">
-            <Users /> Membres ({group.memberIds.length})
+          <TabsTrigger value="members" className="rounded-xl data-[state=active]:text-primary">
+            Membres
           </TabsTrigger>
-          <TabsTrigger value="stats" className="rounded-lg">
-            <ChartPie /> Stats
+          <TabsTrigger value="stats" className="rounded-xl data-[state=active]:text-primary">
+            Stats
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -266,28 +246,16 @@ function PendingTransfers({ group, data, defaultOpen = false }: { group: Group; 
   const record = (t: (typeof transfers)[number], text: string) =>
     confirm(text) && recordTransfers([{ ...t, groupId: group.id }], me)
   return (
-    <Card className="gap-3 border-0 p-4 shadow-soft">
+    <Card className="gap-3 rounded-2xl border-border/70 p-4 shadow-none">
       <button type="button" className="flex items-center gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
-          <ArrowLeftRight className="size-5" />
+        <ArrowLeftRight className="size-5 shrink-0 text-primary" />
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {n} remboursement{n > 1 ? 's' : ''} <span className="hidden min-[420px]:inline">en attente</span>
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-semibold">
-            {n} remboursement{n > 1 ? 's' : ''} en attente
-            {Math.abs(summary.balance) > 0.005 && (
-              <Money value={summary.balance} currency={group.currency} className="ml-1.5 text-sm" />
-            )}
-          </span>
-          {!open && (
-            <span className="truncate text-xs text-muted-foreground">
-              {ordered.map((t) => `${name(t.from === me ? t.to : t.from)} (${money(t.amount)})`).join(' · ')}
-            </span>
-          )}
-        </span>
-        <span className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold text-secondary-foreground">
-          {open ? 'Masquer' : 'Voir'}
-          <ChevronDown className={cn('size-4 transition', open && 'rotate-180')} />
-        </span>
+        {Math.abs(summary.balance) > 0.005 && (
+          <Money value={summary.balance} currency={group.currency} className="text-sm font-bold whitespace-nowrap" />
+        )}
+        <ChevronRight className={cn('size-4 shrink-0 text-muted-foreground transition', open && 'rotate-90')} />
       </button>
       {open && (
         <>
@@ -296,7 +264,7 @@ function PendingTransfers({ group, data, defaultOpen = false }: { group: Group; 
             const fromMe = t.from === me
             const other = fromMe ? t.to : t.from
             return (
-              <div key={`${t.from}-${t.to}`} className="flex items-center gap-3 rounded-xl border bg-muted/40 p-3">
+              <div key={`${t.from}-${t.to}`} className="flex items-center gap-3 border-t border-border/70 pt-3">
                 <UserAvatar id={other} name={group.members[other]?.name} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-semibold">
@@ -349,7 +317,7 @@ function ExpensesTab({ group, entries, period, data }: { group: Group; entries: 
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Dépenses</h2>
+        <h2 className="font-bold">Dépenses ({data.expenses.length})</h2>
         <MonthsPicker value={period.months} onChange={period.setMonths} months={available} allowAll />
       </div>
       {shown.length === 0 && (
@@ -360,7 +328,7 @@ function ExpensesTab({ group, entries, period, data }: { group: Group; entries: 
       {byMonth(shown).map((m) => (
         <section key={m.month} className="flex flex-col gap-3">
           <MonthHeader month={m.month} total={m.total} currency={group.currency} />
-          <ul className="flex flex-col gap-3">
+          <RowList>
             {m.items.map((e) => (
               <ExpenseRow
                 key={e.id}
@@ -372,7 +340,7 @@ function ExpensesTab({ group, entries, period, data }: { group: Group; entries: 
                 onDeletePayment={() => confirm('Annuler ce remboursement?') && deleteEntry(group.id, e.id)}
               />
             ))}
-          </ul>
+          </RowList>
         </section>
       ))}
     </>

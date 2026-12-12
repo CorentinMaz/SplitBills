@@ -1,9 +1,11 @@
 import { Banknote, Receipt, Repeat } from 'lucide-react'
 import { useOpenExpense } from '@/components/ExpenseDialog'
+import IconTile from '@/components/IconTile'
 import { Button } from '@/components/ui/button'
 import { categoryOf, TINTS } from '@/lib/categories'
 import { relativeDay } from '@/lib/dates'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, round2 } from '@/lib/money'
+import { myShareOf } from '@/lib/stats'
 import { cn } from '@/lib/utils'
 import type { Entry } from '@/types'
 
@@ -17,8 +19,9 @@ type Props = {
   onDeletePayment?: () => void
 }
 
-const rowClass = 'flex items-center gap-3.5 rounded-xl p-4'
+const rowClass = 'flex w-full items-center gap-3 p-3.5'
 
+/** One entry of a RowList: an expense with your share over its total, or a refund with its amount. */
 export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, groupName, onDeletePayment }: Props) {
   const openExpense = useOpenExpense()
   const money = (n: number) => formatMoney(n, currency)
@@ -26,22 +29,20 @@ export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, gr
 
   if (e.kind === 'payment') {
     return (
-      <li className={cn(rowClass, 'border-[1.5px] border-dashed')}>
-        <span className={cn('grid size-12 shrink-0 place-items-center rounded-full', TINTS.green)}>
-          <Banknote className="size-5" />
-        </span>
+      <li className={rowClass}>
+        <IconTile icon={Banknote} tint={TINTS.green} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold">
+          <span className="truncate text-sm font-semibold">
             {nameOf(e.paidBy)} → {nameOf(e.to)}
           </span>
-          <span className="text-sm text-muted-foreground">
+          <span className="truncate text-xs text-muted-foreground">
             {where}Remboursement · {relativeDay(e.date)}
           </span>
         </span>
         <span className="flex flex-col items-end">
-          <strong className="whitespace-nowrap">{money(e.amount)}</strong>
+          <strong className="text-sm whitespace-nowrap">{money(e.amount)}</strong>
           {onDeletePayment && (
-            <Button variant="link" size="sm" className="h-auto p-0 text-xs text-destructive" onClick={onDeletePayment}>
+            <Button variant="link" size="sm" className="h-auto p-0 text-[11px] text-destructive" onClick={onDeletePayment}>
               Annuler
             </Button>
           )}
@@ -51,41 +52,34 @@ export default function ExpenseRow({ entry: e, groupId, me, nameOf, currency, gr
   }
 
   const cat = categoryOf(e.category)
-  const total = Object.values(e.shares).reduce((a, b) => a + b, 0) || 100
-  const mine = (e.amount * (e.shares[me] ?? 0)) / total
   const paidByMe = e.paidBy === me
+  const mine = myShareOf(e, me)
+  const lent = round2(e.amount - mine)
+  const owedBack = paidByMe && lent > 0.005
+
   return (
     <li>
       <button
         type="button"
         onClick={() => openExpense({ groupId, expense: e })}
-        className={cn(rowClass, 'w-full bg-card text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-md')}
+        className={cn(rowClass, 'text-left transition-colors hover:bg-muted/50')}
       >
-        <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl', cat.tint)}>
-          <cat.icon className="size-5" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-center gap-1.5 font-semibold">
+        <IconTile icon={cat.icon} tint={cat.tint} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-sm font-semibold">
             <span className="truncate">{e.title}</span>
             {e.hasReceipt && <Receipt className="size-3.5 shrink-0 text-muted-foreground" aria-label="Ticket joint" />}
             {e.recurringId && <Repeat className="size-3.5 shrink-0 text-muted-foreground" aria-label="Chaque mois" />}
           </span>
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-muted-foreground">
-            {where && <span className="truncate">{groupName} ·</span>}
-            {paidByMe ? (
-              <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-secondary-foreground">Payé par toi</span>
-            ) : (
-              <span>Payé par {nameOf(e.paidBy)}</span>
-            )}
-            <span>· {relativeDay(e.date)}</span>
+          <span className={cn('truncate text-xs', paidByMe ? 'font-medium text-positive' : 'text-muted-foreground')}>
+            {where}Payé par {paidByMe ? 'toi' : nameOf(e.paidBy)} · {relativeDay(e.date)}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end text-right">
-          <strong className="whitespace-nowrap">{money(mine)}</strong>
-          <span className="text-[11px] text-muted-foreground">Ta part</span>
-          <span className={cn('whitespace-nowrap text-[11px]', paidByMe ? 'font-semibold text-positive' : 'text-muted-foreground')}>
-            {paidByMe ? 'Avancé' : 'Total'} : {money(e.amount)}
-          </span>
+          <strong className={cn('text-sm whitespace-nowrap', owedBack && 'text-positive')}>
+            {owedBack ? `+ ${money(lent)}` : money(mine)}
+          </strong>
+          <span className="text-[11px] whitespace-nowrap text-muted-foreground">sur {money(e.amount)}</span>
         </span>
       </button>
     </li>

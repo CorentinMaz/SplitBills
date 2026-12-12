@@ -21,6 +21,8 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // White on the teal hero cards.
+        inverse: "bg-white text-teal-800 shadow-sm hover:bg-teal-50 active:scale-95",
         // Small uppercase text action ("Voir tout", "Tout régler"…): one look and one hover everywhere.
         action:
           "text-xs font-bold tracking-wider text-primary uppercase underline-offset-4 hover:underline [&_svg]:transition-transform hover:[&_svg]:translate-x-0.5",
@@ -30,6 +32,7 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
+        pill: "h-8 gap-1 rounded-full px-3.5 text-xs font-semibold has-[>svg]:px-3",
         icon: "size-9",
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
